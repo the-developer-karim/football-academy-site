@@ -7,6 +7,7 @@ import { loadDashboard, loadProfile, redeemCode, signIn, signOut, signUp } from 
 import { CodeChip } from './Code';
 import { supabase } from './supabase';
 import { AdminPanel } from './Admin';
+import { AttendanceView } from './Attendance';
 import { ProgressView } from './Progress';
 import pitchPhoto from './photos/pitch.jpg';
 import logo from './brand/logo.png';
@@ -160,6 +161,11 @@ function TopBar({
                         {session && (
                             <NavLink to="/dashboard" onClick={close}>
                                 {t(lang, 'nav.dashboard')}
+                            </NavLink>
+                        )}
+                        {session && (session.role === 'coach' || session.role === 'admin') && (
+                            <NavLink to="/attendance" onClick={close}>
+                                {t(lang, 'nav.attendance')}
                             </NavLink>
                         )}
                         <button
@@ -712,6 +718,13 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
         body = (
             <>
                 {isStaff && (
+                    <div className="dash-cta">
+                        <button type="button" className="btn btn-primary btn-block" onClick={() => navigate('/attendance')}>
+                            {t(lang, 'att.open')}
+                        </button>
+                    </div>
+                )}
+                {isStaff && (
                     <div className="stats-grid">
                         <StatCard label={t(lang, 'dash.team')} value={Object.values(data.teams).map((x) => x.name).join('، ') || '-'} />
                         <StatCard label={t(lang, 'dash.count')} value={String(data.players.length)} />
@@ -828,6 +841,7 @@ export function App() {
                         <Route path="/login" element={<Login lang={lang} />} />
                         <Route path="/signup" element={<Signup lang={lang} />} />
                         <Route path="/dashboard" element={<Dashboard lang={lang} session={session} onReload={refresh} />} />
+                        <Route path="/attendance" element={<AttendanceView lang={lang} session={session} />} />
                         <Route path="*" element={<Home lang={lang} session={session} />} />
                     </Routes>
                 )}
