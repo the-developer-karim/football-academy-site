@@ -95,5 +95,5 @@ to Vercel later; Pages is the preview.
 - Demo data is loaded in the database; the site is a preview, not the real launch.
 - Email confirmation is switched off in Supabase. It must be on before the academy uses this with real
   parents, because the admin allowlist trusts the email address at signup.
-- A Google Sheets backup of the data is planned, not started.
+- A Google Sheets backup of the data runs nightly into the owner's private Drive; see `BACKUP.md`.
 - Parents and coaches see progress charts; the coach review form is the source of that data.
