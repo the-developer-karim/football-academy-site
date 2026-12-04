@@ -3,7 +3,7 @@ export type Lang = 'ar' | 'en';
 type Entry = { ar: string; en: string };
 
 const dict: Record<string, Entry> = {
-    brand: { ar: 'أكاديمية النجوم', en: 'Al Nojoum Academy' },
+    brand: { ar: 'أكاديمية البشير', en: 'Al-Basheer Academy' },
     brandSub: { ar: 'لكرة القدم', en: 'Football academy' },
 
     'nav.label': { ar: 'صفحات الموقع', en: 'Site pages' },
@@ -59,8 +59,8 @@ const dict: Record<string, Entry> = {
 
     'note.title': { ar: 'نسخة للمراجعة', en: 'Draft for review' },
     'note.body': {
-        ar: 'اسم الأكاديمية والصورة مؤقتين لحد ما تبعتلنا الاسم والشعار. الصلاحيات هنا للعرض، والتحقق الحقيقي منها بيتم على السيرفر لما نربط قاعدة البيانات.',
-        en: 'The academy name and image are placeholders until you send the name and logo. Permissions here are for the demo; the real check runs on the server once we connect a database.',
+        ar: 'الصورة والشعار مؤقتين لحد ما تبعتلنا الشعار. الصلاحيات هنا للعرض، والتحقق الحقيقي منها بيتم على السيرفر لما نربط قاعدة البيانات.',
+        en: 'The image and logo mark are placeholders until you send the logo. Permissions here are for the demo; the real check runs on the server once we connect a database.',
     },
     'auth.demoNote': {
         ar: 'الدخول في النسخة دي تجريبي ومش متوصل بقاعدة بيانات. جرّب أي نوع حساب تشوف لوحته.',
