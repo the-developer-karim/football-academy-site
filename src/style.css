@@ -399,3 +399,9 @@ html,body,#root{height:100%}
 .rep-table th{font-size:.75rem;color:var(--muted);font-weight:600}
 .rep-table tbody tr:last-child td{border-bottom:0}
 .rep-foot{margin-top:.9rem}
+
+/* renewal filters */
+.renew-filters{display:flex;gap:.5rem;flex-wrap:wrap;margin:.9rem 0 .2rem}
+.renew-filters .chip{width:auto;height:auto;padding:.4rem .85rem;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-size:.85rem;display:inline-flex;gap:.4rem;align-items:center}
+.renew-filters .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.renew-filters .chip-n{font-size:.72rem;opacity:.7}
