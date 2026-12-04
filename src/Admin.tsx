@@ -2,13 +2,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import type { Lang } from './i18n';
 import { supabase } from './supabase';
 import { ProgressView } from './Progress';
+import { CodeChip } from './Code';
 
 type Team = { id: string; name: string; coach_id: string | null };
-type Player = { id: string; team_id: string | null; full_name: string; position: string; birth_year: number | null; jersey_no: number | null };
+type Player = { id: string; team_id: string | null; full_name: string; position: string; birth_year: number | null; jersey_no: number | null; code: string; code_used_at: string | null };
 type Sess = { id: string; team_id: string; starts_at: string; pitch: string };
 type Fee = { id: string; player_id: string; period: string; amount: number; status: 'paid' | 'late' };
 type Coach = { id: string; full_name: string; contact: string; approved: boolean };
-type Invite = { code: string; player_id: string; for_role: string; expires_at: string; used_by: string | null };
 type Stat = { player_id: string; attended: number; total: number; percent: number };
 type Att = { session_id: string; player_id: string; status: 'present' | 'absent' | 'late' };
 
@@ -20,7 +20,6 @@ const D: Record<string, { ar: string; en: string }> = {
     sessions: { ar: 'الحصص', en: 'Sessions' },
     fees: { ar: 'الاشتراكات', en: 'Fees' },
     coaches: { ar: 'المدربين', en: 'Coaches' },
-    invites: { ar: 'أكواد الدعوة', en: 'Invite codes' },
     progress: { ar: 'التقدم', en: 'Progress' },
     add: { ar: 'إضافة', en: 'Add' },
     save: { ar: 'حفظ', en: 'Save' },
@@ -36,6 +35,8 @@ const D: Record<string, { ar: string; en: string }> = {
     position: { ar: 'المركز', en: 'Position' },
     year: { ar: 'سنة الميلاد', en: 'Birth year' },
     jersey: { ar: 'رقم القميص', en: 'Jersey' },
+    newCode: { ar: 'كود جديد', en: 'New code' },
+    newCodeSure: { ar: 'تجديد الكود؟ الكود القديم هيبقى مش صالح.', en: 'Issue a new code? The old one stops working.' },
     when: { ar: 'الموعد', en: 'Date and time' },
     pitch: { ar: 'الملعب', en: 'Pitch' },
     attendance: { ar: 'الحضور', en: 'Attendance' },
@@ -82,30 +83,27 @@ export function AdminPanel({ lang }: { lang: Lang }) {
     const [sessions, setSessions] = useState<Sess[]>([]);
     const [fees, setFees] = useState<Fee[]>([]);
     const [coaches, setCoaches] = useState<Coach[]>([]);
-    const [invites, setInvites] = useState<Invite[]>([]);
     const [stats, setStats] = useState<Stat[]>([]);
     const [ready, setReady] = useState(false);
     const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
 
     const load = useCallback(async () => {
-        const [a, b, c, d, e, f, g] = await Promise.all([
+        const [a, b, c, d, e, f] = await Promise.all([
             supabase.from('teams').select('*').order('name'),
             supabase.from('players').select('*').order('full_name'),
             supabase.from('sessions').select('*').order('starts_at', { ascending: false }),
             supabase.from('fees').select('*'),
             supabase.from('profiles').select('id,full_name,contact,approved').eq('role', 'coach').order('created_at'),
-            supabase.from('invite_codes').select('*').order('expires_at', { ascending: false }),
             supabase.from('player_attendance_stats').select('*'),
         ]);
-        const err = [a, b, c, d, e, f, g].find((r) => r.error);
+        const err = [a, b, c, d, e, f].find((r) => r.error);
         if (err?.error) setMsg({ text: err.error.message, bad: true });
         setTeams((a.data ?? []) as Team[]);
         setPlayers((b.data ?? []) as Player[]);
         setSessions((c.data ?? []) as Sess[]);
         setFees((d.data ?? []) as Fee[]);
         setCoaches((e.data ?? []) as Coach[]);
-        setInvites((f.data ?? []) as Invite[]);
-        setStats((g.data ?? []) as Stat[]);
+        setStats((f.data ?? []) as Stat[]);
         setReady(true);
     }, []);
 
@@ -123,7 +121,7 @@ export function AdminPanel({ lang }: { lang: Lang }) {
     };
 
     const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name ?? L('noTeam');
-    const tabs = ['overview', 'teams', 'players', 'sessions', 'fees', 'progress', 'coaches', 'invites'];
+    const tabs = ['overview', 'teams', 'players', 'sessions', 'fees', 'progress', 'coaches'];
     const pendingCoaches = coaches.filter((c) => !c.approved).length;
 
     return (
@@ -144,12 +142,11 @@ export function AdminPanel({ lang }: { lang: Lang }) {
                 <>
                     {tab === 'overview' && <Overview L={L} teams={teams} players={players} sessions={sessions} fees={fees} stats={stats} pending={pendingCoaches} teamName={teamName} />}
                     {tab === 'teams' && <Teams L={L} teams={teams} coaches={coaches} run={run} />}
-                    {tab === 'players' && <Players L={L} teams={teams} players={players} run={run} teamName={teamName} />}
+                    {tab === 'players' && <Players L={L} lang={lang} teams={teams} players={players} run={run} teamName={teamName} />}
                     {tab === 'sessions' && <Sessions L={L} lang={lang} teams={teams} players={players} sessions={sessions} run={run} teamName={teamName} />}
                     {tab === 'fees' && <Fees L={L} players={players} fees={fees} run={run} />}
                     {tab === 'progress' && <AdminProgress lang={lang} players={players} />}
                     {tab === 'coaches' && <Coaches L={L} coaches={coaches} teams={teams} run={run} />}
-                    {tab === 'invites' && <Invites L={L} lang={lang} players={players} invites={invites} run={run} />}
                 </>
             )}
         </section>
@@ -269,7 +266,7 @@ function Teams({ L, teams, coaches, run }: { L: LFn; teams: Team[]; coaches: Coa
 
 /* ---------- players ---------- */
 const emptyP = { full_name: '', position: '', birth_year: '', jersey_no: '', team_id: '' };
-function Players({ L, teams, players, run, teamName }: { L: LFn; teams: Team[]; players: Player[]; run: Run; teamName: (id: string | null) => string }) {
+function Players({ L, lang, teams, players, run, teamName }: { L: LFn; lang: Lang; teams: Team[]; players: Player[]; run: Run; teamName: (id: string | null) => string }) {
     const [f, setF] = useState({ ...emptyP });
     const [edit, setEdit] = useState<string | null>(null);
     const [d, setD] = useState({ ...emptyP });
@@ -309,6 +306,8 @@ function Players({ L, teams, players, run, teamName }: { L: LFn; teams: Team[]; 
                             <>
                                 <span className="avatar">{p.jersey_no ?? p.full_name.charAt(0)}</span>
                                 <div className="grow"><strong>{p.full_name}</strong><small>{[p.position, p.birth_year, teamName(p.team_id)].filter(Boolean).join(' · ')}</small></div>
+                                <CodeChip lang={lang} code={p.code} used={!!p.code_used_at} />
+                                {!!p.code_used_at && <button className="btn btn-ghost sm dark" type="button" onClick={() => { if (window.confirm(L('newCodeSure'))) void run(supabase.rpc('reset_player_code', { p_player: p.id })); }}>{L('newCode')}</button>}
                                 <button className="btn btn-ghost sm dark" type="button" onClick={() => { setEdit(p.id); setD({ full_name: p.full_name, position: p.position, birth_year: p.birth_year?.toString() ?? '', jersey_no: p.jersey_no?.toString() ?? '', team_id: p.team_id ?? '' }); }}>{L('edit')}</button>
                                 <button className="btn btn-ghost sm danger" type="button" onClick={() => { if (window.confirm(L('sure'))) void run(supabase.from('players').delete().eq('id', p.id)); }}>{L('del')}</button>
                             </>
@@ -437,41 +436,6 @@ function Coaches({ L, coaches, teams, run }: { L: LFn; coaches: Coach[]; teams: 
                         </div>
                     );
                 })}
-            </div>
-        </>
-    );
-}
-
-/* ---------- invites ---------- */
-function Invites({ L, lang, players, invites, run }: { L: LFn; lang: Lang; players: Player[]; invites: Invite[]; run: Run }) {
-    const [pid, setPid] = useState('');
-    const [role, setRole] = useState<'parent' | 'player'>('parent');
-    const sel = pid || players[0]?.id || '';
-    const name = (id: string) => players.find((p) => p.id === id)?.full_name ?? '';
-    const state = (i: Invite) => (i.used_by ? 'used' : new Date(i.expires_at) < new Date() ? 'expired' : 'free');
-    return (
-        <>
-            {players.length === 0 ? <p className="muted">{L('none')}</p> : (
-                <form className="form-row wrap-row" onSubmit={async (e) => { e.preventDefault(); const code = `${role === 'parent' ? 'P' : 'K'}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`; await run(supabase.from('invite_codes').insert({ code, player_id: sel, for_role: role })); }}>
-                    <select value={sel} onChange={(e) => setPid(e.target.value)}>
-                        {players.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
-                    </select>
-                    <select value={role} onChange={(e) => setRole(e.target.value as 'parent' | 'player')}>
-                        <option value="parent">{L('parentCode')}</option>
-                        <option value="player">{L('playerCode')}</option>
-                    </select>
-                    <button className="btn btn-primary" type="submit">{L('generate')}</button>
-                </form>
-            )}
-            <div className="list">
-                {invites.map((i) => (
-                    <div className="item" key={i.code}>
-                        <strong dir="ltr" className="code">{i.code}</strong>
-                        <div className="grow"><small>{name(i.player_id)} · {i.for_role === 'parent' ? L('parentCode') : L('playerCode')} · {new Date(i.expires_at).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB')}</small></div>
-                        <span className={`badge badge-${state(i) === 'free' ? 'ok' : 'late'}`}>{L(state(i) === 'free' ? 'free' : state(i))}</span>
-                        {state(i) !== 'used' && <button className="btn btn-ghost sm danger" type="button" onClick={() => void run(supabase.from('invite_codes').delete().eq('code', i.code))}>{L('del')}</button>}
-                    </div>
-                ))}
             </div>
         </>
     );

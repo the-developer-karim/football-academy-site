@@ -19,11 +19,8 @@ insert into fees (player_id, period, amount, status)
 select id, date_trunc('month', now())::date, 500, case when full_name in ('عمر خالد','مالك عادل') then 'late' else 'paid' end
 from players;
 
--- one parent and one player invite code per player (copy them from: select * from invite_codes;)
-insert into invite_codes (code, player_id, for_role)
-select 'P-' || substr(md5(id::text), 1, 6), id, 'parent' from players;
-insert into invite_codes (code, player_id, for_role)
-select 'K-' || substr(md5(id::text || 'k'), 1, 6), id, 'player' from players;
+-- every player gets one personal invite code automatically (players.code);
+-- see them with: select full_name, code, code_used_at from players;
 
 -- one upcoming session so dashboards show a "next session"
 insert into sessions (team_id, starts_at, pitch)
