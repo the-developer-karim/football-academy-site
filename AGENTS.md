@@ -96,5 +96,7 @@ to Vercel later; Pages is the preview.
 - Email confirmation is switched off in Supabase. It must be on before the academy uses this with real
   parents, because the admin allowlist trusts the email address at signup.
 - A Google Sheets backup of the data runs nightly into the owner's private Drive; see `BACKUP.md`.
-- Email reminders are built up to the sending step: consent, preferences and an outbox exist; see `EMAIL.md`.
+- Email reminders have a sender: consent, an outbox, the approved wording in `notification_templates`, and
+  `scripts/send-notifications.py`. Sending stays off until `notification_sender_config.live` is turned on; see
+  `EMAIL.md`.
 - Parents and coaches see progress charts; the coach review form is the source of that data.
