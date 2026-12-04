@@ -326,7 +326,8 @@ html,body,#root{height:100%}
 .rep-player h1{font-size:1.5rem;font-weight:800}
 .rep-jersey{width:46px;height:46px;border-radius:50%;background:var(--navy);color:var(--gold);font-weight:800;display:grid;place-items:center;font-size:1.1rem;flex:none}
 .rep-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin-bottom:1.4rem}
-.rep-kpis .kpi strong{font-size:1.3rem}
+.rep-kpis .kpi strong{font-size:1.3rem;display:block;line-height:1.25}
+.rep-kpis .kpi em{display:block;font-style:normal;font-size:.72rem;color:var(--mut);margin-top:.1rem}
 .rep-h{font-size:1.05rem;font-weight:800;color:var(--navy);margin:1.4rem 0 .6rem;border-inline-start:4px solid var(--gold);padding-inline-start:.6rem}
 .rep-table{width:100%;border-collapse:collapse;font-size:.9rem}
 .rep-table th{text-align:start;color:var(--mut);font-weight:700;font-size:.8rem;border-bottom:1px solid var(--line);padding:.35rem .3rem}
