@@ -5,6 +5,7 @@ import { ProgressView } from './Progress';
 import { CodeChip } from './Code';
 import { Schools, type School, type SchoolStat } from './Schools';
 import { PaymentsAdmin } from './Payments';
+import { Renewals } from './Renewals';
 
 type Team = { id: string; name: string; coach_id: string | null; school_id: string | null };
 type Player = { id: string; team_id: string | null; school_id: string | null; full_name: string; position: string; birth_year: number | null; jersey_no: number | null; code: string; code_used_at: string | null };
@@ -39,6 +40,16 @@ const D: Record<string, { ar: string; en: string }> = {
     detach: { ar: 'اضغط للفصل', en: 'Click to detach' },
     viaTeam: { ar: 'داخل المدرسة عن طريق فريقه', en: 'In this school through their team' },
     monthReport: { ar: 'تقرير الشهر', en: 'Month report' },
+    renewals: { ar: 'التجديدات', en: 'Renewals' },
+    renewAll: { ar: 'الكل', en: 'All' },
+    renewPaid: { ar: 'متجدد', en: 'Renewed' },
+    renewDue: { ar: 'مستحق', en: 'Due' },
+    renewLate: { ar: 'متأخر', en: 'Overdue' },
+    renewNone: { ar: 'مفيش أقساط', en: 'No fees' },
+    renewCollected: { ar: 'محصّل الشهر', en: 'Collected this month' },
+    renewEmpty: { ar: 'مفيش لاعيبة في الحالة دي.', en: 'No players in this state.' },
+    lastPaid: { ar: 'آخر شهر مدفوع', en: 'Last paid' },
+    monthsPaid: { ar: 'شهور مدفوعة', en: 'Months paid' },
     noSchools: { ar: 'مفيش مدارس لسه. أضف أول مدرسة من الفورم فوق.', en: 'No schools yet. Add the first one above.' },
     add: { ar: 'إضافة', en: 'Add' },
     save: { ar: 'حفظ', en: 'Save' },
@@ -158,7 +169,7 @@ export function AdminPanel({ lang }: { lang: Lang }) {
     };
 
     const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name ?? L('noTeam');
-    const tabs = ['overview', 'teams', 'players', 'sessions', 'fees', 'payments', 'progress', 'coaches', 'schools'];
+    const tabs = ['overview', 'teams', 'players', 'sessions', 'fees', 'renewals', 'payments', 'progress', 'coaches', 'schools'];
     const pendingCoaches = coaches.filter((c) => !c.approved).length;
 
     return (
@@ -184,6 +195,7 @@ export function AdminPanel({ lang }: { lang: Lang }) {
                     {tab === 'fees' && <Fees L={L} players={players} fees={fees} run={run} />}
                     {tab === 'progress' && <AdminProgress lang={lang} players={players} />}
                     {tab === 'coaches' && <Coaches L={L} coaches={coaches} teams={teams} run={run} />}
+                    {tab === 'renewals' && <Renewals L={L} players={players} fees={fees} teamName={teamName} />}
                     {tab === 'payments' && <PaymentsAdmin lang={lang} />}
                     {tab === 'schools' && <Schools L={L} schools={schools} stats={schoolStats} teams={teams} players={players} run={run} />}
                 </>
