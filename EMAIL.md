@@ -55,3 +55,54 @@ parents needs a domain whose DNS records we can edit, or another provider with t
   never a threat. Money wording is the one most likely to upset a parent.
 - Every email ends with one line saying how to stop the reminders, and the site does the stopping.
 - No attachments, no links that collect data, no marketing.
+
+## The sender
+
+`supabase/migrations/007_notification_sender.sql` adds the sending half, and
+`scripts/send-notifications.py` is the thing that runs it.
+
+Wording lives in `notification_templates`, one row per kind (`session`, `fee`), with `{{player}}`,
+`{{team}}`, `{{date}}`, `{{time}}` and `{{place}}` filled in at enqueue time. What is approved in
+that table is what a parent receives, so a wording change is a row edit, not a code change.
+
+Two functions create the rows, and both check consent themselves:
+
+- `notif_enqueue_sessions(hours)` for sessions starting inside the window (24 hours by default).
+- `notif_enqueue_fees(period)` for unpaid fees of the current month.
+
+Each row carries a `ref_key` (`session:<id>`, `fee:<id>`) with a unique index on
+`(parent_id, ref_key)`, so running either function twice in a day does not duplicate anything.
+
+### Three gates
+
+A row reaches a parent's inbox only if all three hold, and all three are checked in the database,
+not in the script:
+
+1. `notification_sender_config.live` is true. It ships `false`. This is the owner's switch, and
+   nothing at all is claimed while it is off.
+2. The row is `approved`.
+3. The parent's `notification_settings` still has `email_ok`, and the switch for that kind.
+
+`notif_claim()` marks rows `sending` and bumps `attempts`, so two runs cannot send the same row.
+A run that dies mid-send leaves rows in `sending`; the next run gives them back after 20 minutes,
+and after three attempts a row becomes `failed` with the provider's reason in `error`.
+
+### Running it
+
+    # what would go out, and nothing else (this is the default)
+    DATABASE_URL=... python3 scripts/send-notifications.py
+
+    # send
+    DATABASE_URL=... RESEND_API_KEY=... python3 scripts/send-notifications.py --send
+
+`DATABASE_URL` and `RESEND_API_KEY` come from the vault at run time. Neither is ever written into
+this repository, and the browser bundle only ever has the publishable key.
+
+The scheduler is an agent task, because the site has no server to run a cron job: it wakes on a
+schedule, runs the dry run, and then the send, and reports what went out with the provider id for
+each email. The rows themselves are the record: `status = 'sent'`, `sent_at` and `resend_id` answer
+"did this parent get it, and when" with one query.
+
+Before the switch is turned on for the first time, the dry run's queue is shown to the owner: who
+would receive which reminder. That list is the recipient list he approves. Turning `live` on after
+that is the only step between a draft and a parent's inbox.
