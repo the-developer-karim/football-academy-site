@@ -13,6 +13,7 @@ import { ReportView } from './Report';
 import { SchoolReportView } from './SchoolReport';
 import { ProgressView } from './Progress';
 import { RotatingQr } from './Qr';
+import { MonthlyRating } from './Rating';
 import pitchPhoto from './photos/pitch.jpg';
 import logo from './brand/logo.png';
 
@@ -988,6 +989,9 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
                                 <PlayerCard key={p.id} lang={lang} player={p} data={data} userId={session.id} onPaid={() => setTick(tick + 1)} />
                             ))}
                         </div>
+                        {data.players.map((p) => (
+                            <MonthlyRating key={`rate-${p.id}`} lang={lang} playerId={p.id} name={data.players.length > 1 ? p.full_name : ''} />
+                        ))}
                     </>
                 )}
             </>
