@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-ro
 import type { Lang } from './i18n';
 import { t } from './i18n';
 import type { DashData, PlayerRow, Profile, Role } from './api';
+import { TransferBox } from './Payments';
 import { loadDashboard, loadProfile, redeemCode, signIn, signOut, signUp } from './api';
 import { CodeChip } from './Code';
 import { supabase } from './supabase';
@@ -589,7 +590,7 @@ function sessionsText(lang: Lang, attended: number, total: number) {
     return lang === 'ar' ? `${attended} من ${total} حصة` : `${attended} of ${total} sessions`;
 }
 
-function PlayerCard({ lang, player, data, invite, canEdit, userId }: { lang: Lang; player: PlayerRow; data: DashData; invite?: boolean; canEdit?: boolean; userId?: string }) {
+function PlayerCard({ lang, player, data, invite, canEdit, userId, onPaid }: { lang: Lang; player: PlayerRow; data: DashData; invite?: boolean; canEdit?: boolean; userId?: string; onPaid?: () => void }) {
     const [showProg, setShowProg] = useState(false);
     const stat = data.stats[player.id];
     const share = stat ? Number(stat.percent) : 0;
@@ -615,13 +616,17 @@ function PlayerCard({ lang, player, data, invite, canEdit, userId }: { lang: Lan
             {fee && (
                 <div className="kid-row">
                     <span>{t(lang, 'dash.fee')}</span>
-                    <strong>{t(lang, fee.status === 'paid' ? 'dash.fee.ok' : 'dash.fee.late')} · {fmtDate(lang, fee.period)}</strong>
+                    <strong>
+                        {t(lang, fee.status === 'paid' ? 'dash.fee.ok' : 'dash.fee.late')} ·{' '}
+                        {new Date(fee.period).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' })}
+                    </strong>
                 </div>
             )}
             <div className="kid-row">
                 <span>{t(lang, 'dash.next')}</span>
                 <strong>{next ? fmtDate(lang, next.starts_at) : t(lang, 'dash.noNext')}</strong>
             </div>
+            {fee && fee.status === 'late' && userId && <TransferBox lang={lang} fee={fee} userId={userId} onDone={() => onPaid?.()} />}
             <button type="button" className="link-btn block" onClick={() => setShowProg(!showProg)}>
                 {showProg ? t(lang, 'prog.hide') : t(lang, 'prog.show')}
             </button>
@@ -941,7 +946,7 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
                         <h2 className="dash-h">{t(lang, session.role === 'parent' ? 'dash.children' : 'dash.profile')}</h2>
                         <div className="grid grid-2">
                             {data.players.map((p) => (
-                                <PlayerCard key={p.id} lang={lang} player={p} data={data} />
+                                <PlayerCard key={p.id} lang={lang} player={p} data={data} userId={session.id} onPaid={() => setTick(tick + 1)} />
                             ))}
                         </div>
                     </>
