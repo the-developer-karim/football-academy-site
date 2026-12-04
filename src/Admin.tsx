@@ -37,6 +37,18 @@ const D: Record<string, { ar: string; en: string }> = {
     jersey: { ar: 'رقم القميص', en: 'Jersey' },
     newCode: { ar: 'كود جديد', en: 'New code' },
     newCodeSure: { ar: 'تجديد الكود؟ الكود القديم هيبقى مش صالح.', en: 'Issue a new code? The old one stops working.' },
+    addPlayer: { ar: 'إضافة لاعب جديد', en: 'Add a new player' },
+    search: { ar: 'ابحث بالاسم أو الرقم', en: 'Search name or number' },
+    allTeams: { ar: 'كل الفرق', en: 'All teams' },
+    allPositions: { ar: 'كل المراكز', en: 'All positions' },
+    allYears: { ar: 'كل السنوات', en: 'All years' },
+    allFees: { ar: 'كل حالات الاشتراك', en: 'All fee statuses' },
+    noFee: { ar: 'بدون اشتراك', en: 'No fee' },
+    clear: { ar: 'مسح الفلاتر', en: 'Clear filters' },
+    playersLabel: { ar: 'لاعب', en: 'players' },
+    noMatch: { ar: 'مفيش لاعب مطابق للفلتر ده.', en: 'No player matches these filters.' },
+    newPlayer: { ar: 'لاعب جديد', en: 'New player' },
+    editPlayer: { ar: 'تعديل بيانات اللاعب', en: 'Edit player' },
     when: { ar: 'الموعد', en: 'Date and time' },
     pitch: { ar: 'الملعب', en: 'Pitch' },
     attendance: { ar: 'الحضور', en: 'Attendance' },
@@ -142,7 +154,7 @@ export function AdminPanel({ lang }: { lang: Lang }) {
                 <>
                     {tab === 'overview' && <Overview L={L} teams={teams} players={players} sessions={sessions} fees={fees} stats={stats} pending={pendingCoaches} teamName={teamName} />}
                     {tab === 'teams' && <Teams L={L} teams={teams} coaches={coaches} run={run} />}
-                    {tab === 'players' && <Players L={L} lang={lang} teams={teams} players={players} run={run} teamName={teamName} />}
+                    {tab === 'players' && <Players L={L} lang={lang} teams={teams} players={players} fees={fees} run={run} teamName={teamName} />}
                     {tab === 'sessions' && <Sessions L={L} lang={lang} teams={teams} players={players} sessions={sessions} run={run} teamName={teamName} />}
                     {tab === 'fees' && <Fees L={L} players={players} fees={fees} run={run} />}
                     {tab === 'progress' && <AdminProgress lang={lang} players={players} />}
@@ -266,10 +278,67 @@ function Teams({ L, teams, coaches, run }: { L: LFn; teams: Team[]; coaches: Coa
 
 /* ---------- players ---------- */
 const emptyP = { full_name: '', position: '', birth_year: '', jersey_no: '', team_id: '' };
-function Players({ L, lang, teams, players, run, teamName }: { L: LFn; lang: Lang; teams: Team[]; players: Player[]; run: Run; teamName: (id: string | null) => string }) {
-    const [f, setF] = useState({ ...emptyP });
-    const [edit, setEdit] = useState<string | null>(null);
-    const [d, setD] = useState({ ...emptyP });
+
+function Players({ L, lang, teams, players, fees, run, teamName }: { L: LFn; lang: Lang; teams: Team[]; players: Player[]; fees: Fee[]; run: Run; teamName: (id: string | null) => string }) {
+    const [q, setQ] = useState('');
+    const [ft, setFt] = useState('');
+    const [fp, setFp] = useState('');
+    const [fy, setFy] = useState('');
+    const [ff, setFf] = useState('');
+    const [form, setForm] = useState<typeof emptyP | null>(null);
+    const [editing, setEditing] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    const close = () => {
+        setForm(null);
+        setEditing(null);
+    };
+
+    useEffect(() => {
+        if (!form) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setForm(null);
+                setEditing(null);
+            }
+        };
+        document.addEventListener('keydown', onKey);
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            document.body.style.overflow = prev;
+        };
+    }, [form]);
+
+    // newest fee row per player, for the status badge and the fee filter
+    const newest: Record<string, Fee> = {};
+    for (const f of fees) if (!newest[f.player_id] || f.period > newest[f.player_id].period) newest[f.player_id] = f;
+
+    const positions = Array.from(new Set(players.map((p) => p.position.trim()).filter(Boolean))).sort();
+    const years = Array.from(new Set(players.map((p) => p.birth_year).filter((y): y is number => y !== null))).sort((a, b) => b - a);
+
+    const s = q.trim().toLowerCase();
+    const shown = players.filter((p) => {
+        const fee = newest[p.id];
+        const byText = !s || p.full_name.toLowerCase().includes(s) || String(p.jersey_no ?? '').includes(s);
+        return (
+            byText &&
+            (!ft || p.team_id === ft) &&
+            (!fp || p.position.trim() === fp) &&
+            (!fy || String(p.birth_year ?? '') === fy) &&
+            (!ff || (ff === 'none' ? !fee : fee?.status === ff))
+        );
+    });
+    const filtered = !!(s || ft || fp || fy || ff);
+    const clearAll = () => {
+        setQ('');
+        setFt('');
+        setFp('');
+        setFy('');
+        setFf('');
+    };
+
     const body = (x: typeof emptyP) => ({
         full_name: x.full_name.trim(),
         position: x.position.trim(),
@@ -277,44 +346,161 @@ function Players({ L, lang, teams, players, run, teamName }: { L: LFn; lang: Lan
         jersey_no: x.jersey_no ? Number(x.jersey_no) : null,
         team_id: x.team_id || null,
     });
-    const fields = (x: typeof emptyP, set: (v: typeof emptyP) => void) => (
-        <>
-            <input placeholder={L('name')} value={x.full_name} onChange={(e) => set({ ...x, full_name: e.target.value })} />
-            <input placeholder={L('position')} value={x.position} onChange={(e) => set({ ...x, position: e.target.value })} />
-            <input placeholder={L('year')} inputMode="numeric" value={x.birth_year} onChange={(e) => set({ ...x, birth_year: e.target.value })} />
-            <input placeholder={L('jersey')} inputMode="numeric" value={x.jersey_no} onChange={(e) => set({ ...x, jersey_no: e.target.value })} />
-            <TeamSelect L={L} teams={teams} none value={x.team_id} onChange={(v) => set({ ...x, team_id: v })} />
-        </>
-    );
+
+    const save = async () => {
+        if (!form || !form.full_name.trim()) return;
+        setBusy(true);
+        const ok = editing
+            ? await run(supabase.from('players').update(body(form)).eq('id', editing))
+            : await run(supabase.from('players').insert(body(form)));
+        setBusy(false);
+        if (ok) close();
+    };
+
+    const openAdd = () => {
+        setEditing(null);
+        setForm({ ...emptyP });
+    };
+    const openEdit = (p: Player) => {
+        setEditing(p.id);
+        setForm({
+            full_name: p.full_name,
+            position: p.position,
+            birth_year: p.birth_year?.toString() ?? '',
+            jersey_no: p.jersey_no?.toString() ?? '',
+            team_id: p.team_id ?? '',
+        });
+    };
+
     return (
         <>
-            <form className="form-row wrap-row" onSubmit={async (e) => { e.preventDefault(); if (!f.full_name.trim()) return; if (await run(supabase.from('players').insert(body(f)))) setF({ ...emptyP }); }}>
-                {fields(f, setF)}
-                <button className="btn btn-primary" type="submit">{L('add')}</button>
-            </form>
-            {players.length === 0 && <p className="muted">{L('none')}</p>}
-            <div className="list">
-                {players.map((p) => (
-                    <div className={edit === p.id ? 'item wrap-row' : 'item'} key={p.id}>
-                        {edit === p.id ? (
-                            <>
-                                {fields(d, setD)}
-                                <button className="btn btn-primary sm" type="button" onClick={async () => { if (await run(supabase.from('players').update(body(d)).eq('id', p.id))) setEdit(null); }}>{L('save')}</button>
-                                <button className="btn btn-ghost sm dark" type="button" onClick={() => setEdit(null)}>{L('cancel')}</button>
-                            </>
-                        ) : (
-                            <>
-                                <span className="avatar">{p.jersey_no ?? p.full_name.charAt(0)}</span>
-                                <div className="grow"><strong>{p.full_name}</strong><small>{[p.position, p.birth_year, teamName(p.team_id)].filter(Boolean).join(' · ')}</small></div>
-                                <CodeChip lang={lang} code={p.code} used={!!p.code_used_at} />
-                                {!!p.code_used_at && <button className="btn btn-ghost sm dark" type="button" onClick={() => { if (window.confirm(L('newCodeSure'))) void run(supabase.rpc('reset_player_code', { p_player: p.id })); }}>{L('newCode')}</button>}
-                                <button className="btn btn-ghost sm dark" type="button" onClick={() => { setEdit(p.id); setD({ full_name: p.full_name, position: p.position, birth_year: p.birth_year?.toString() ?? '', jersey_no: p.jersey_no?.toString() ?? '', team_id: p.team_id ?? '' }); }}>{L('edit')}</button>
-                                <button className="btn btn-ghost sm danger" type="button" onClick={() => { if (window.confirm(L('sure'))) void run(supabase.from('players').delete().eq('id', p.id)); }}>{L('del')}</button>
-                            </>
-                        )}
-                    </div>
-                ))}
+            <div className="ptoolbar">
+                <button className="btn btn-primary" type="button" onClick={openAdd}>
+                    {L('addPlayer')}
+                </button>
+                <div className="psearch">
+                    <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('search')} aria-label={L('search')} />
+                </div>
             </div>
+            <div className="pfilters">
+                <select value={ft} onChange={(e) => setFt(e.target.value)} aria-label={L('allTeams')}>
+                    <option value="">{L('allTeams')}</option>
+                    {teams.map((t) => (
+                        <option key={t.id} value={t.id}>
+                            {t.name}
+                        </option>
+                    ))}
+                </select>
+                <select value={fp} onChange={(e) => setFp(e.target.value)} aria-label={L('allPositions')}>
+                    <option value="">{L('allPositions')}</option>
+                    {positions.map((p) => (
+                        <option key={p} value={p}>
+                            {p}
+                        </option>
+                    ))}
+                </select>
+                <select value={fy} onChange={(e) => setFy(e.target.value)} aria-label={L('allYears')}>
+                    <option value="">{L('allYears')}</option>
+                    {years.map((y) => (
+                        <option key={y} value={String(y)}>
+                            {y}
+                        </option>
+                    ))}
+                </select>
+                <select value={ff} onChange={(e) => setFf(e.target.value)} aria-label={L('allFees')}>
+                    <option value="">{L('allFees')}</option>
+                    <option value="paid">{L('paid')}</option>
+                    <option value="late">{L('late')}</option>
+                    <option value="none">{L('noFee')}</option>
+                </select>
+                {filtered && (
+                    <button className="clear-btn" type="button" onClick={clearAll}>
+                        {L('clear')}
+                    </button>
+                )}
+            </div>
+            <p className="pcount muted small">
+                {shown.length} / {players.length} {L('playersLabel')}
+            </p>
+            {shown.length === 0 ? (
+                <p className="muted">{players.length === 0 ? L('none') : L('noMatch')}</p>
+            ) : (
+                <div className="plist">
+                    {shown.map((p) => {
+                        const fee = newest[p.id];
+                        return (
+                            <article className="pcard" key={p.id}>
+                                <div className="pcard-top">
+                                    <span className="avatar">{p.jersey_no ?? p.full_name.charAt(0)}</span>
+                                    <div className="grow">
+                                        <strong>{p.full_name}</strong>
+                                        <small>{[p.position, p.birth_year, teamName(p.team_id)].filter(Boolean).join(' · ')}</small>
+                                    </div>
+                                    {fee && <span className={`badge badge-${fee.status === 'paid' ? 'ok' : 'late'}`}>{L(fee.status)}</span>}
+                                </div>
+                                <div className="pcard-foot">
+                                    <CodeChip lang={lang} code={p.code} used={!!p.code_used_at} />
+                                    {!!p.code_used_at && (
+                                        <button className="btn btn-ghost sm dark" type="button" onClick={() => { if (window.confirm(L('newCodeSure'))) void run(supabase.rpc('reset_player_code', { p_player: p.id })); }}>
+                                            {L('newCode')}
+                                        </button>
+                                    )}
+                                    <div className="pcard-acts">
+                                        <button className="btn btn-ghost sm dark" type="button" onClick={() => openEdit(p)}>
+                                            {L('edit')}
+                                        </button>
+                                        <button className="btn btn-ghost sm danger" type="button" onClick={() => { if (window.confirm(L('sure'))) void run(supabase.from('players').delete().eq('id', p.id)); }}>
+                                            {L('del')}
+                                        </button>
+                                    </div>
+                                </div>
+                            </article>
+                        );
+                    })}
+                </div>
+            )}
+            {form && (
+                <div className="sheet-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+                    <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+                        <div className="sheet-head">
+                            <h3 id="sheet-title">{editing ? L('editPlayer') : L('newPlayer')}</h3>
+                            <button className="sheet-x" type="button" onClick={close} aria-label={L('cancel')}>
+                                ×
+                            </button>
+                        </div>
+                        <form className="sheet-body" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+                            <label className="field">
+                                <span>{L('name')}</span>
+                                <input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} autoFocus required />
+                            </label>
+                            <label className="field">
+                                <span>{L('position')}</span>
+                                <input value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} />
+                            </label>
+                            <label className="field">
+                                <span>{L('year')}</span>
+                                <input value={form.birth_year} onChange={(e) => setForm({ ...form, birth_year: e.target.value })} inputMode="numeric" />
+                            </label>
+                            <label className="field">
+                                <span>{L('jersey')}</span>
+                                <input value={form.jersey_no} onChange={(e) => setForm({ ...form, jersey_no: e.target.value })} inputMode="numeric" />
+                            </label>
+                            <label className="field">
+                                <span>{L('team')}</span>
+                                <TeamSelect L={L} teams={teams} none value={form.team_id} onChange={(v) => setForm({ ...form, team_id: v })} />
+                            </label>
+                            <div className="sheet-foot">
+                                <button className="btn btn-primary" type="submit" disabled={busy}>
+                                    {L('save')}
+                                </button>
+                                <button className="btn btn-ghost dark" type="button" onClick={close}>
+                                    {L('cancel')}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </>
     );
 }
