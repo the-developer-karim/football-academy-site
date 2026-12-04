@@ -84,12 +84,10 @@ export function Schools({ L, schools, stats, teams, players, run }: {
                     const st = stat(s.id);
                     const schoolTeams = teams.filter((t) => t.school_id === s.id);
                     const freeTeams = teams.filter((t) => t.school_id !== s.id);
-                    const schoolPlayers = players.filter(
-                        (p) => p.school_id === s.id || (p.team_id && schoolTeams.some((t) => t.id === p.team_id)),
-                    );
-                    const freePlayers = players.filter(
-                        (p) => p.school_id !== s.id && !(p.team_id && schoolTeams.some((t) => t.id === p.team_id)),
-                    );
+                    // a player's own school wins; otherwise they belong to their team's school
+                    const inTeam = (p: PlayerRef) => !!p.team_id && schoolTeams.some((t) => t.id === p.team_id);
+                    const schoolPlayers = players.filter((p) => p.school_id === s.id || (!p.school_id && inTeam(p)));
+                    const freePlayers = players.filter((p) => p.school_id !== s.id && (p.school_id !== null || !inTeam(p)));
                     return (
                         <div className="item school" key={s.id}>
                             {edit === s.id ? (
