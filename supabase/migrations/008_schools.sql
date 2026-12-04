@@ -41,7 +41,8 @@ with member as (
   select s.id as school_id, p.id as player_id
     from public.schools s
     join public.players p on p.school_id = s.id
-                                    or p.team_id in (select t.id from public.teams t where t.school_id = s.id)
+                                    or (p.school_id is null
+                                        and p.team_id in (select t.id from public.teams t where t.school_id = s.id))
 )
 select s.id as school_id,
        s.name,
