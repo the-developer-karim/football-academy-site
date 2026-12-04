@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { Lang } from './i18n';
 import { t } from './i18n';
-import type { DashData, PlayerRow, Profile, Role } from './api';
+import type { DashData, PlayerRow, Profile, Role, SessionRow } from './api';
 import { TransferBox } from './Payments';
 import { loadDashboard, loadProfile, redeemCode, signIn, signOut, signUp } from './api';
 import { CodeChip } from './Code';
@@ -564,6 +564,34 @@ function Signup({ lang }: { lang: Lang }) {
     );
 }
 
+function MyTeam({ lang, teamId, teamName, next }: { lang: Lang; teamId: string; teamName: string; next?: SessionRow }) {
+    const [coach, setCoach] = useState('');
+    useEffect(() => {
+        let live = true;
+        supabase.rpc('team_coach_name', { p_team: teamId }).then(({ data }) => {
+            if (live && typeof data === 'string') setCoach(data);
+        });
+        return () => {
+            live = false;
+        };
+    }, [teamId]);
+    return (
+        <section className="panel myteam">
+            <h3>{t(lang, 'dash.myTeam')}</h3>
+            <p className="myteam-line">
+                <strong>{teamName}</strong>
+                {coach ? ` · ${t(lang, 'dash.coach')}: ${coach}` : ''}
+            </p>
+            {next && (
+                <p className="muted small">
+                    {t(lang, 'dash.nextSession')}: {fmtDate(lang, next.starts_at)}
+                    {next.pitch ? ` · ${next.pitch}` : ''}
+                </p>
+            )}
+        </section>
+    );
+}
+
 /* ---------- dashboards ---------- */
 
 function StatCard({ label, value }: { label: string; value: string }) {
@@ -887,7 +915,7 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
                         />
                     </div>
                 )}
-                {session.role !== 'coach' && (
+                {session.role !== 'coach' && data.players.length === 0 && (
                     <LinkBox
                         lang={lang}
                         onDone={() => {
@@ -919,7 +947,15 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
                     </>
                 ) : (
                     <>
-                        {session.role === 'parent' && (
+                        {session.role === 'player' && data.players[0]?.team_id && (
+                            <MyTeam
+                                lang={lang}
+                                teamId={data.players[0].team_id}
+                                teamName={data.teams[data.players[0].team_id]?.name ?? ''}
+                                next={data.nextSession[data.players[0].team_id]}
+                            />
+                        )}
+                        {(session.role === 'parent' || session.role === 'player') && (
                             <>
                                 <h2 className="dash-h">{t(lang, 'dash.upcoming')}</h2>
                                 {(() => {
