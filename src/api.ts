@@ -9,6 +9,9 @@ export type PlayerRow = {
     position: string;
     birth_year: number | null;
     jersey_no: number | null;
+    code: string;
+    code_used_at: string | null;
+    code_used_by: string | null;
 };
 export type Stat = { player_id: string; attended: number; total: number; percent: number };
 export type Fee = { player_id: string; period: string; amount: number; status: 'paid' | 'late' };
@@ -71,14 +74,8 @@ export async function signOut() {
     await supabase.auth.signOut();
 }
 
-export async function redeemInvite(code: string) {
-    const res = await supabase.rpc('redeem_invite', { p_code: code.trim() });
+/** Use a player's own code to link this account to that player. One use only. */
+export async function redeemCode(code: string) {
+    const res = await supabase.rpc('redeem_player_code', { p_code: code.trim() });
     if (res.error) throw new Error(res.error.message);
-}
-
-export async function createInvite(playerId: string, forRole: 'parent' | 'player'): Promise<string> {
-    const code = `${forRole === 'parent' ? 'P' : 'K'}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-    const res = await supabase.from('invite_codes').insert({ code, player_id: playerId, for_role: forRole });
-    if (res.error) throw new Error(res.error.message);
-    return code;
 }

@@ -3,7 +3,8 @@ import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-ro
 import type { Lang } from './i18n';
 import { t } from './i18n';
 import type { DashData, PlayerRow, Profile, Role } from './api';
-import { createInvite, loadDashboard, loadProfile, redeemInvite, signIn, signOut, signUp } from './api';
+import { loadDashboard, loadProfile, redeemCode, signIn, signOut, signUp } from './api';
+import { CodeChip } from './Code';
 import { supabase } from './supabase';
 import { AdminPanel } from './Admin';
 import { ProgressView } from './Progress';
@@ -444,9 +445,9 @@ function Signup({ lang }: { lang: Lang }) {
             }
             if (code.trim() && role !== 'coach') {
                 try {
-                    await redeemInvite(code);
+                    await redeemCode(code);
                 } catch (e) {
-                    setError((e as Error).message);
+                    setError(linkError(lang, (e as Error).message));
                 }
             }
             navigate('/dashboard');
@@ -550,8 +551,6 @@ function PlayerCard({ lang, player, data, invite, canEdit, userId }: { lang: Lan
     const fee = data.fees[player.id];
     const team = player.team_id ? data.teams[player.team_id] : undefined;
     const next = player.team_id ? data.nextSession[player.team_id] : undefined;
-    const [code, setCode] = useState('');
-    const [err, setErr] = useState('');
     return (
         <article className="panel kid">
             <div className="kid-head">
@@ -577,32 +576,29 @@ function PlayerCard({ lang, player, data, invite, canEdit, userId }: { lang: Lan
             </button>
             {showProg && <ProgressView lang={lang} playerId={player.id} canEdit={canEdit} userId={userId} />}
             {invite && (
-                <div className="kid-row">
-                    <button
-                        type="button"
-                        className="link-btn gold"
-                        onClick={async () => {
-                            try {
-                                setErr('');
-                                setCode(await createInvite(player.id, 'parent'));
-                            } catch (e) {
-                                setErr((e as Error).message);
-                            }
-                        }}
-                    >
-                        {t(lang, 'dash.invite')}
-                    </button>
-                    {code && (
-                        <strong dir="ltr">
-                            {t(lang, 'dash.inviteMade')}
-                            {code}
-                        </strong>
-                    )}
-                    {err && <span className="error">{err}</span>}
+                <div className="kid-row code-row">
+                    <span>{t(lang, 'dash.code')}</span>
+                    <CodeChip lang={lang} code={player.code} used={!!player.code_used_at} />
                 </div>
             )}
         </article>
     );
+}
+
+function linkError(lang: Lang, raw: string) {
+    const m = raw.toLowerCase();
+    const key = m.includes('already used')
+        ? 'link.errUsed'
+        : m.includes('not found')
+          ? 'link.errNotFound'
+          : m.includes('already linked')
+            ? 'link.errPlayerLinked'
+            : m.includes('account type')
+              ? 'link.errType'
+              : m.includes('not signed in')
+                ? 'link.errSignIn'
+                : '';
+    return key ? t(lang, key) : raw;
 }
 
 function LinkBox({ lang, onDone }: { lang: Lang; onDone: () => void }) {
@@ -617,18 +613,18 @@ function LinkBox({ lang, onDone }: { lang: Lang; onDone: () => void }) {
                 onSubmit={async (e) => {
                     e.preventDefault();
                     try {
-                        await redeemInvite(code);
+                        await redeemCode(code);
                         setBad(false);
                         setMsg(t(lang, 'dash.linked'));
                         setCode('');
                         onDone();
                     } catch (er) {
                         setBad(true);
-                        setMsg((er as Error).message);
+                        setMsg(linkError(lang, (er as Error).message));
                     }
                 }}
             >
-                <input value={code} onChange={(e) => setCode(e.target.value)} dir="ltr" placeholder="P-XXXXXX" />
+                <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} dir="ltr" placeholder="XXXXXX" maxLength={6} />
                 <Btn type="submit">{t(lang, 'dash.linkBtn')}</Btn>
             </form>
             {msg && <p className={bad ? 'error' : 'muted small'}>{msg}</p>}
@@ -649,6 +645,9 @@ function Roster({ lang, data, selected, onSelect }: { lang: Lang; data: DashData
                         <div className="roster-name">
                             <strong>{player.full_name}</strong>
                             <small>{[player.position, player.birth_year].filter(Boolean).join(' · ')}</small>
+                        </div>
+                        <div className="roster-code">
+                            <CodeChip lang={lang} code={player.code} used={!!player.code_used_at} />
                         </div>
                         <div className="roster-att">
                             <Meter value={share} label={`${share}%`} />
