@@ -12,6 +12,7 @@ import { AttendanceView } from './Attendance';
 import { ReportView } from './Report';
 import { SchoolReportView } from './SchoolReport';
 import { ProgressView } from './Progress';
+import { RotatingQr } from './Qr';
 import pitchPhoto from './photos/pitch.jpg';
 import logo from './brand/logo.png';
 
@@ -947,6 +948,7 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
                     </>
                 ) : (
                     <>
+                        {session.role === 'player' && data.players[0] && <RotatingQr lang={lang} />}
                         {session.role === 'player' && data.players[0]?.team_id && (
                             <MyTeam
                                 lang={lang}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import type { Lang } from './i18n';
+import { supabase } from './supabase';
 
 const T = (lang: Lang, ar: string, en: string) => (lang === 'ar' ? ar : en);
 
@@ -98,5 +99,62 @@ export function QrCard({ lang, name, code, onClose }: { lang: Lang; name: string
                 </button>
             </div>
         </div>
+    );
+}
+
+
+/**
+ * The player's own check-in code. It is signed on the server for the current minute
+ * and fetched again every few seconds, so a screenshot stops working almost at once.
+ */
+export function RotatingQr({ lang }: { lang: Lang }) {
+    const [token, setToken] = useState('');
+    const [left, setLeft] = useState(0);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        let live = true;
+        const load = async () => {
+            const { data, error: er } = await supabase.rpc('player_qr_token');
+            if (!live) return;
+            if (er) {
+                setError(er.message);
+                return;
+            }
+            const d = data as { token: string; seconds_left: number };
+            setToken(d.token);
+            setLeft(d.seconds_left);
+            setError('');
+        };
+        void load();
+        const poll = window.setInterval(() => void load(), 15000);
+        const tick = window.setInterval(() => setLeft((v) => (v > 0 ? v - 1 : 0)), 1000);
+        return () => {
+            live = false;
+            window.clearInterval(poll);
+            window.clearInterval(tick);
+        };
+    }, []);
+
+    if (error) {
+        return (
+            <section className="panel qr-mine">
+                <h3>{T(lang, 'كودك لتسجيل الحضور', 'Your check-in code')}</h3>
+                <p className="muted small">{T(lang, 'الكود بيظهر بعد ما يتوصل حسابك بلاعب.', 'The code appears once your account is linked to a player.')}</p>
+            </section>
+        );
+    }
+
+    return (
+        <section className="panel qr-mine">
+            <h3>{T(lang, 'كودك لتسجيل الحضور', 'Your check-in code')}</h3>
+            <div className="qr-mine-body">
+                {token ? <PlayerQr text={token} size={180} /> : <div className="qr-canvas qr-empty" />}
+                <div className="qr-mine-side">
+                    <p className="muted small">{T(lang, 'وريه للمدرب لما يحضرك. الكود بيتغير كل دقيقة، فالصورة اللي حد ياخدها مش هتنفع.', 'Show it to the coach when he checks you in. It changes every minute, so a screenshot will not work.')}</p>
+                    <p className="qr-timer"><strong>{left}</strong> {T(lang, 'ثانية ويتغير', 'seconds until it changes')}</p>
+                </div>
+            </div>
+        </section>
     );
 }

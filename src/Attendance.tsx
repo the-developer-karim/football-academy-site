@@ -152,6 +152,29 @@ export function AttendanceView({ lang, session }: { lang: Lang; session: Profile
 
     const onScan = useCallback(
         (code: string) => {
+            // A rotating code is signed by the server: it is checked there, and only
+            // for the session open now, so an old screenshot is refused.
+            if (code.startsWith('qr1.')) {
+                if (!sessId) return;
+                void (async () => {
+                    const { data, error } = await supabase.rpc('mark_present_by_token', { p_token: code, p_session: sessId });
+                    if (error) {
+                        const expired = /expired/i.test(error.message);
+                        setMsg({
+                            text: expired
+                                ? t(lang, 'att.scanExpired')
+                                : /bad code/i.test(error.message)
+                                  ? t(lang, 'att.scanNo')
+                                  : error.message,
+                            bad: true,
+                        });
+                        return;
+                    }
+                    setMsg({ text: `${t(lang, 'att.scanOk')} ${String(data)}`, bad: false });
+                    void load();
+                })();
+                return;
+            }
             const found = squad.find((p) => p.code === code);
             if (!found) {
                 setMsg({ text: t(lang, 'att.scanNo'), bad: true });
