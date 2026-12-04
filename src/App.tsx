@@ -6,6 +6,7 @@ import type { DashData, PlayerRow, Profile, Role } from './api';
 import { createInvite, loadDashboard, loadProfile, redeemInvite, signIn, signOut, signUp } from './api';
 import { supabase } from './supabase';
 import { AdminPanel } from './Admin';
+import { ProgressView } from './Progress';
 import pitchPhoto from './photos/pitch.jpg';
 import logo from './brand/logo.png';
 
@@ -542,7 +543,8 @@ function sessionsText(lang: Lang, attended: number, total: number) {
     return lang === 'ar' ? `${attended} من ${total} حصة` : `${attended} of ${total} sessions`;
 }
 
-function PlayerCard({ lang, player, data, invite }: { lang: Lang; player: PlayerRow; data: DashData; invite?: boolean }) {
+function PlayerCard({ lang, player, data, invite, canEdit, userId }: { lang: Lang; player: PlayerRow; data: DashData; invite?: boolean; canEdit?: boolean; userId?: string }) {
+    const [showProg, setShowProg] = useState(false);
     const stat = data.stats[player.id];
     const share = stat ? Number(stat.percent) : 0;
     const fee = data.fees[player.id];
@@ -570,6 +572,10 @@ function PlayerCard({ lang, player, data, invite }: { lang: Lang; player: Player
                 <span>{t(lang, 'dash.next')}</span>
                 <strong>{next ? fmtDate(lang, next.starts_at) : t(lang, 'dash.noNext')}</strong>
             </div>
+            <button type="button" className="link-btn block" onClick={() => setShowProg(!showProg)}>
+                {showProg ? t(lang, 'prog.hide') : t(lang, 'prog.show')}
+            </button>
+            {showProg && <ProgressView lang={lang} playerId={player.id} canEdit={canEdit} userId={userId} />}
             {invite && (
                 <div className="kid-row">
                     <button
@@ -630,7 +636,7 @@ function LinkBox({ lang, onDone }: { lang: Lang; onDone: () => void }) {
     );
 }
 
-function Roster({ lang, data }: { lang: Lang; data: DashData }) {
+function Roster({ lang, data, selected, onSelect }: { lang: Lang; data: DashData; selected?: string; onSelect?: (id: string) => void }) {
     return (
         <div className="roster">
             {data.players.map((player) => {
@@ -638,7 +644,7 @@ function Roster({ lang, data }: { lang: Lang; data: DashData }) {
                 const share = stat ? Number(stat.percent) : 0;
                 const fee = data.fees[player.id];
                 return (
-                    <div className="roster-row" key={player.id}>
+                    <div className={`roster-row${onSelect ? ' pick' : ''}${selected === player.id ? ' sel' : ''}`} key={player.id} onClick={() => onSelect?.(player.id)} role={onSelect ? 'button' : undefined}>
                         <span className="avatar">{player.jersey_no ?? initial(player.full_name)}</span>
                         <div className="roster-name">
                             <strong>{player.full_name}</strong>
@@ -661,6 +667,7 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
     const [data, setData] = useState<DashData | null>(null);
     const [error, setError] = useState('');
     const [tick, setTick] = useState(0);
+    const [sel, setSel] = useState<string | null>(null);
     const live = session && (session.role !== 'coach' || session.approved) ? session.id : null;
 
     useEffect(() => {
@@ -730,7 +737,14 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
                 ) : isStaff ? (
                     <>
                         <h2 className="dash-h">{t(lang, 'dash.roster')}</h2>
-                        <Roster lang={lang} data={data} />
+                        <p className="muted small">{t(lang, 'prog.pick')}</p>
+                        <Roster lang={lang} data={data} selected={sel ?? undefined} onSelect={setSel} />
+                        {sel && (
+                            <>
+                                <h2 className="dash-h">{data.players.find((p) => p.id === sel)?.full_name}</h2>
+                                <ProgressView lang={lang} playerId={sel} canEdit userId={session.id} />
+                            </>
+                        )}
                         <h2 className="dash-h">{t(lang, 'dash.invite')}</h2>
                         <div className="grid grid-2">
                             {data.players.slice(0, 6).map((p) => (

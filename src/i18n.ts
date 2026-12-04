@@ -186,6 +186,9 @@ const dict: Record<string, Entry> = {
     'hero.stat2d': { ar: 'عربي وإنجليزي', en: 'Arabic and English' },
     'hero.sampleTime': { ar: 'السبت 4:30 م', en: 'Sat 4:30 pm' },
     'hero.samplePitch': { ar: 'الملعب الرئيسي', en: 'Main pitch' },
+    'prog.show': { ar: 'عرض التقدم والمستوى', en: 'Show progress and level' },
+    'prog.hide': { ar: 'إخفاء التقدم', en: 'Hide progress' },
+    'prog.pick': { ar: 'دوس على لاعب عشان تشوف تقدمه وتضيف تقييم.', en: 'Tap a player to see progress and add a review.' },
 };
 
 export function t(lang: Lang, key: string): string {

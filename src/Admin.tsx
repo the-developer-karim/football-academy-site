@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { Lang } from './i18n';
 import { supabase } from './supabase';
+import { ProgressView } from './Progress';
 
 type Team = { id: string; name: string; coach_id: string | null };
 type Player = { id: string; team_id: string | null; full_name: string; position: string; birth_year: number | null; jersey_no: number | null };
@@ -20,6 +21,7 @@ const D: Record<string, { ar: string; en: string }> = {
     fees: { ar: 'الاشتراكات', en: 'Fees' },
     coaches: { ar: 'المدربين', en: 'Coaches' },
     invites: { ar: 'أكواد الدعوة', en: 'Invite codes' },
+    progress: { ar: 'التقدم', en: 'Progress' },
     add: { ar: 'إضافة', en: 'Add' },
     save: { ar: 'حفظ', en: 'Save' },
     edit: { ar: 'تعديل', en: 'Edit' },
@@ -121,7 +123,7 @@ export function AdminPanel({ lang }: { lang: Lang }) {
     };
 
     const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name ?? L('noTeam');
-    const tabs = ['overview', 'teams', 'players', 'sessions', 'fees', 'coaches', 'invites'];
+    const tabs = ['overview', 'teams', 'players', 'sessions', 'fees', 'progress', 'coaches', 'invites'];
     const pendingCoaches = coaches.filter((c) => !c.approved).length;
 
     return (
@@ -145,6 +147,7 @@ export function AdminPanel({ lang }: { lang: Lang }) {
                     {tab === 'players' && <Players L={L} teams={teams} players={players} run={run} teamName={teamName} />}
                     {tab === 'sessions' && <Sessions L={L} lang={lang} teams={teams} players={players} sessions={sessions} run={run} teamName={teamName} />}
                     {tab === 'fees' && <Fees L={L} players={players} fees={fees} run={run} />}
+                    {tab === 'progress' && <AdminProgress lang={lang} players={players} />}
                     {tab === 'coaches' && <Coaches L={L} coaches={coaches} teams={teams} run={run} />}
                     {tab === 'invites' && <Invites L={L} lang={lang} players={players} invites={invites} run={run} />}
                 </>
@@ -470,6 +473,26 @@ function Invites({ L, lang, players, invites, run }: { L: LFn; lang: Lang; playe
                     </div>
                 ))}
             </div>
+        </>
+    );
+}
+
+function AdminProgress({ lang, players }: { lang: Lang; players: Player[] }) {
+    const [pid, setPid] = useState('');
+    const [uid, setUid] = useState('');
+    useEffect(() => {
+        void supabase.auth.getUser().then((u) => setUid(u.data.user?.id ?? ''));
+    }, []);
+    const sel = pid || players[0]?.id || '';
+    if (players.length === 0) return <p className="muted">{D.none[lang]}</p>;
+    return (
+        <>
+            <div className="form-row">
+                <select value={sel} onChange={(e) => setPid(e.target.value)}>
+                    {players.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+                </select>
+            </div>
+            <ProgressView lang={lang} playerId={sel} canEdit userId={uid} isAdmin />
         </>
     );
 }
