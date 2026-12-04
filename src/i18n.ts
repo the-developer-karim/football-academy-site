@@ -13,6 +13,7 @@ const dict: Record<string, Entry> = {
     'nav.dashboard': { ar: 'لوحتي', en: 'My dashboard' },
     'nav.logout': { ar: 'خروج', en: 'Sign out' },
     'nav.lang': { ar: 'تغيير اللغة', en: 'Change language' },
+    'nav.menu': { ar: 'القائمة', en: 'Menu' },
 
     'home.title': { ar: 'إدارة الأكاديمية من مكان واحد', en: 'Run the academy from one place' },
     'home.intro': {

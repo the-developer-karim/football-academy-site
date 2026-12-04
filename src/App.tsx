@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import type { Lang } from './i18n';
 import { t } from './i18n';
 import type { DashData, PlayerRow, Profile, Role } from './api';
@@ -103,41 +103,90 @@ function TopBar({
     onSignOut: () => void;
 }) {
     const navigate = useNavigate();
+    const location = useLocation();
+    const [open, setOpen] = useState(false);
+    const box = useRef<HTMLDivElement | null>(null);
+    const close = () => setOpen(false);
+
+    useEffect(() => {
+        setOpen(false);
+    }, [location.pathname]);
+
+    useEffect(() => {
+        if (!open) return;
+        const onDown = (e: MouseEvent) => {
+            if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+        };
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setOpen(false);
+        };
+        document.addEventListener('mousedown', onDown);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('mousedown', onDown);
+            document.removeEventListener('keydown', onKey);
+        };
+    }, [open]);
+
     return (
         <header className="bar">
-            <div className="wrap bar-in">
-                <Link to="/" className="brand">
+            <div className="wrap bar-in" ref={box}>
+                <Link to="/" className="brand" onClick={close}>
                     <img src={logo} alt="" width={44} height={44} />
                     <span>
                         <strong>{t(lang, 'brand')}</strong>
                         <small>{t(lang, 'brandSub')}</small>
                     </span>
                 </Link>
-                <nav className="nav" aria-label={t(lang, 'nav.label')}>
-                    <NavLink to="/" end>
-                        {t(lang, 'nav.home')}
-                    </NavLink>
-                </nav>
-                <div className="bar-tools">
-                    <button type="button" className="chip" onClick={onToggleLang} aria-label={t(lang, 'nav.lang')}>
-                        {lang === 'ar' ? 'EN' : 'ع'}
-                    </button>
-                    {session ? (
-                        <>
-                            <Btn onClick={() => navigate('/dashboard')}>{t(lang, 'nav.dashboard')}</Btn>
-                            <Btn variant="ghost" onClick={onSignOut}>
+                <button
+                    type="button"
+                    className="menu-btn"
+                    aria-label={t(lang, 'nav.menu')}
+                    aria-expanded={open}
+                    aria-controls="main-menu"
+                    onClick={() => setOpen((o) => !o)}
+                >
+                    <span />
+                    <span />
+                    <span />
+                </button>
+                {open && (
+                    <nav id="main-menu" className="menu" aria-label={t(lang, 'nav.label')}>
+                        <NavLink to="/" end onClick={close}>
+                            {t(lang, 'nav.home')}
+                        </NavLink>
+                        {session && (
+                            <NavLink to="/dashboard" onClick={close}>
+                                {t(lang, 'nav.dashboard')}
+                            </NavLink>
+                        )}
+                        <button
+                            type="button"
+                            className="menu-lang"
+                            onClick={() => {
+                                onToggleLang();
+                                close();
+                            }}
+                        >
+                            {lang === 'ar' ? 'English (EN)' : 'العربية (ع)'}
+                        </button>
+                        <hr />
+                        {session ? (
+                            <button type="button" className="menu-danger" onClick={() => { close(); onSignOut(); }}>
                                 {t(lang, 'nav.logout')}
-                            </Btn>
-                        </>
-                    ) : (
-                        <>
-                            <button type="button" className="link-btn" onClick={() => navigate('/login')}>
-                                {t(lang, 'nav.login')}
                             </button>
-                            <Btn onClick={() => navigate('/signup')}>{t(lang, 'nav.signup')}</Btn>
-                        </>
-                    )}
-                </div>
+                        ) : (
+                            <>
+                                <button type="button" onClick={() => { close(); navigate('/login'); }}>
+                                    {t(lang, 'nav.login')}
+                                </button>
+                                <button type="button" onClick={() => { close(); navigate('/signup'); }}>
+                                    {t(lang, 'nav.signup')}
+                                </button>
+                            </>
+                        )}
+                    </nav>
+                )}
             </div>
         </header>
     );
