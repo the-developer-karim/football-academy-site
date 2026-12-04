@@ -254,6 +254,16 @@ const dict: Record<string, Entry> = {
     'rep.noAccess': { ar: 'التقرير ده مش متاح لحسابك.', en: 'This report is not available to your account.' },
     'rep.noAccessBody': { ar: 'التقرير بيظهر لولي الأمر أو اللاعب صاحب الحساب، وللمدرب والإدارة.', en: 'A report opens for the player, their parent, their coach and the admin.' },
     'rep.footer': { ar: 'تقرير من أكاديمية البشير لكرة القدم.', en: 'A report from Al-Basheer Football Academy.' },
+
+    'notif.title': { ar: 'التنبيهات', en: 'Notifications' },
+    'notif.body': { ar: 'بنبعت تذكير بالحصص وبالاشتراك على الإيميل بس، ومفيش أي رسالة بتتبعت من غير موافقتك، وتقدر تلغيها في أي وقت.', en: 'We only email reminders about sessions and subscriptions. Nothing is sent without your consent, and you can turn it off at any time.' },
+    'notif.email': { ar: 'أوافق على استلام تذكيرات على الإيميل', en: 'I agree to receive email reminders' },
+    'notif.emailLine': { ar: 'هنبعت على:', en: 'We will email:' },
+    'notif.sessions': { ar: 'تذكير بمواعيد الحصص', en: 'Session reminders' },
+    'notif.fees': { ar: 'تذكير بالاشتراك الشهري', en: 'Monthly subscription reminders' },
+    'notif.save': { ar: 'حفظ الاختيار', en: 'Save' },
+    'notif.saved': { ar: 'اتحفظ.', en: 'Saved.' },
+    'notif.since': { ar: 'موافق من', en: 'Agreed on' },
 };
 
 export function t(lang: Lang, key: string): string {

@@ -353,3 +353,10 @@ html,body,#root{height:100%}
   .rep-kpis,.rep-skills,.rep-note,.rep-table tr{break-inside:avoid}
   @page{size:A4;margin:14mm}
 }
+/* email reminders consent */
+.notify{margin-bottom:1.2rem}
+.notify h3{margin-bottom:.3rem}
+.check{display:flex;gap:.6rem;align-items:flex-start;margin:.7rem 0;font-weight:600;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--gold2);flex:none;margin-top:.15rem}
+.notif-sub{margin-inline-start:1.7rem}
+.notif-foot{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:.8rem}
