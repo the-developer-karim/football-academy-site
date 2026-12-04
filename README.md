@@ -1,4 +1,4 @@
-# Al Nojoum Football Academy - phase 1
+# Al-Basheer Football Academy (أكاديمية البشير لكرة القدم) - phase 1
 
 A bilingual front end for a football academy: Arabic by default with an English toggle, right-to-left and left-to-right. It has a home page, sign up with account type, sign in, and a dashboard per role.
 
@@ -9,6 +9,7 @@ A bilingual front end for a football academy: Arabic by default with an English 
 - `src/data.ts` - the demo team, players, sessions and attendance.
 - `src/style.css` - page styles. Uses logical properties (`margin-inline-start`, `padding-block`) so the layout flips with the language.
 - `src/photos/pitch.jpg` - the placeholder hero image.
+- `src/brand/` - Al-Basheer logo files (transparent PNG used in the header, navy PNG, outlined SVG). `public/favicon.svg` is the favicon.
 
 ## Roles
 
@@ -22,7 +23,7 @@ Each dashboard states its scope in plain words at the top.
 
 - There is no backend and no real authentication. Signing in shows a role picker that opens the chosen dashboard; nothing typed is stored or checked. Real accounts, linking parents to players and server-side permission checks come in phase 2.
 - All players, attendance figures and subscription statuses are fictional demo data.
-- The academy name, the logo mark and the hero image are placeholders.
+- The hero image is a placeholder. The logo is the approved Al-Basheer logo (`src/brand/`).
 
 ## Running it
 
