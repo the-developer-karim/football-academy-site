@@ -8,6 +8,7 @@ import { CodeChip } from './Code';
 import { supabase } from './supabase';
 import { AdminPanel } from './Admin';
 import { AttendanceView } from './Attendance';
+import { ReportView } from './Report';
 import { ProgressView } from './Progress';
 import pitchPhoto from './photos/pitch.jpg';
 import logo from './brand/logo.png';
@@ -618,6 +619,9 @@ function PlayerCard({ lang, player, data, invite, canEdit, userId }: { lang: Lan
             <button type="button" className="link-btn block" onClick={() => setShowProg(!showProg)}>
                 {showProg ? t(lang, 'prog.hide') : t(lang, 'prog.show')}
             </button>
+            <Link className="link-btn block" to={`/report/${player.id}`}>
+                {t(lang, 'rep.link')}
+            </Link>
             {showProg && <ProgressView lang={lang} playerId={player.id} canEdit={canEdit} userId={userId} />}
             {invite && (
                 <div className="kid-row code-row">
@@ -880,6 +884,7 @@ export function App() {
                         <Route path="/signup" element={<Signup lang={lang} />} />
                         <Route path="/dashboard" element={<Dashboard lang={lang} session={session} onReload={refresh} />} />
                         <Route path="/attendance" element={<AttendanceView lang={lang} session={session} />} />
+                        <Route path="/report/:playerId" element={<ReportView lang={lang} />} />
                         <Route path="*" element={<Home lang={lang} session={session} />} />
                     </Routes>
                 )}
