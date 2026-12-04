@@ -222,6 +222,9 @@ const dict: Record<string, Entry> = {
     'att.save': { ar: 'حفظ', en: 'Save' },
     'att.cancel': { ar: 'إلغاء', en: 'Cancel' },
     'att.close': { ar: 'إغلاق', en: 'Close' },
+
+    'pwa.install': { ar: 'ثبّت التطبيق على الموبايل', en: 'Install the app' },
+    'pwa.iosHint': { ar: 'على الآيفون: دوس على زر المشاركة فوق، وبعدين «إضافة إلى الشاشة الرئيسية».', en: 'On iPhone: tap Share, then "Add to Home Screen".' },
 };
 
 export function t(lang: Lang, key: string): string {

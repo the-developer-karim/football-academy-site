@@ -305,3 +305,6 @@ html,body,#root{height:100%}
 .att-tap.present.on{background:#16a34a;border-color:#16a34a;color:#fff}
 .att-tap.late.on{background:#d97706;border-color:#d97706;color:#fff}
 .att-tap.absent.on{background:#dc2626;border-color:#dc2626;color:#fff}
+/* install the app */
+.menu .menu-install{color:var(--navy3)}
+.menu .menu-note{margin:.2rem .4rem .4rem;padding:.5rem .7rem;background:var(--bg);border-radius:10px;font-size:.8rem;color:var(--mut);line-height:1.5}
