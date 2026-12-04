@@ -38,6 +38,7 @@ const D: Record<string, { ar: string; en: string }> = {
     attachPlayer: { ar: 'أضف لاعب للمدرسة', en: 'Attach a player' },
     detach: { ar: 'اضغط للفصل', en: 'Click to detach' },
     viaTeam: { ar: 'داخل المدرسة عن طريق فريقه', en: 'In this school through their team' },
+    monthReport: { ar: 'تقرير الشهر', en: 'Month report' },
     noSchools: { ar: 'مفيش مدارس لسه. أضف أول مدرسة من الفورم فوق.', en: 'No schools yet. Add the first one above.' },
     add: { ar: 'إضافة', en: 'Add' },
     save: { ar: 'حفظ', en: 'Save' },

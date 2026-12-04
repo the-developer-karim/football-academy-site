@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from './supabase';
 
 export type School = {
@@ -145,6 +146,7 @@ export function Schools({ L, schools, stats, teams, players, run }: {
                                         </div>
                                     </div>
                                     <div className="school-actions">
+                                        <Link className="btn btn-ghost" to={`/school-report/${s.id}`}>{L('monthReport')}</Link>
                                         <button className="btn btn-ghost" type="button" onClick={() => setOpen(open === s.id ? null : s.id)}>
                                             {open === s.id ? L('cancel') : L('manage')}
                                         </button>
