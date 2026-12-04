@@ -709,6 +709,104 @@ function Roster({ lang, data, selected, onSelect }: { lang: Lang; data: DashData
     );
 }
 
+/** A parent's email-reminder consent. Nothing is ever sent without it, and the date is kept. */
+function NotifyBox({ lang, session }: { lang: Lang; session: Profile }) {
+    const [emailOk, setEmailOk] = useState(false);
+    const [sessionsOk, setSessionsOk] = useState(true);
+    const [feesOk, setFeesOk] = useState(true);
+    const [since, setSince] = useState<string | null>(null);
+    const [msg, setMsg] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [ready, setReady] = useState(false);
+
+    useEffect(() => {
+        let live = true;
+        supabase
+            .from('notification_settings')
+            .select('*')
+            .eq('parent_id', session.id)
+            .maybeSingle()
+            .then((r) => {
+                if (!live) return;
+                if (r.error) {
+                    setMsg(r.error.message);
+                    setReady(true);
+                    return;
+                }
+                const row = r.data as { email_ok: boolean; sessions_ok: boolean; fees_ok: boolean; consented_at: string | null } | null;
+                if (row) {
+                    setEmailOk(row.email_ok);
+                    setSessionsOk(row.sessions_ok);
+                    setFeesOk(row.fees_ok);
+                    setSince(row.consented_at);
+                }
+                setReady(true);
+            });
+        return () => {
+            live = false;
+        };
+    }, [session.id]);
+
+    const save = async () => {
+        setBusy(true);
+        const now = new Date().toISOString();
+        const r = await supabase.from('notification_settings').upsert({
+            parent_id: session.id,
+            email: session.contact,
+            email_ok: emailOk,
+            sessions_ok: sessionsOk,
+            fees_ok: feesOk,
+            consented_at: emailOk ? since ?? now : null,
+            source: 'site',
+            updated_at: now,
+        });
+        setBusy(false);
+        if (r.error) {
+            setMsg(r.error.message);
+            return;
+        }
+        setSince(emailOk ? since ?? now : null);
+        setMsg(t(lang, 'notif.saved'));
+    };
+
+    return (
+        <div className="panel notify">
+            <h3>{t(lang, 'notif.title')}</h3>
+            <p className="muted small">{t(lang, 'notif.body')}</p>
+            {!ready ? (
+                <p className="muted small">{t(lang, 'dash.loading')}</p>
+            ) : (
+                <>
+                    <label className="check">
+                        <input type="checkbox" checked={emailOk} onChange={(e) => setEmailOk(e.target.checked)} />
+                        <span>{t(lang, 'notif.email')}</span>
+                    </label>
+                    <p className="muted small">{t(lang, 'notif.emailLine')} {session.contact}</p>
+                    {emailOk && (
+                        <div className="notif-sub">
+                            <label className="check">
+                                <input type="checkbox" checked={sessionsOk} onChange={(e) => setSessionsOk(e.target.checked)} />
+                                <span>{t(lang, 'notif.sessions')}</span>
+                            </label>
+                            <label className="check">
+                                <input type="checkbox" checked={feesOk} onChange={(e) => setFeesOk(e.target.checked)} />
+                                <span>{t(lang, 'notif.fees')}</span>
+                            </label>
+                        </div>
+                    )}
+                    <div className="notif-foot">
+                        <button type="button" className="btn btn-primary sm" disabled={busy} onClick={() => void save()}>
+                            {busy ? t(lang, 'auth.wait') : t(lang, 'notif.save')}
+                        </button>
+                        {since && <span className="muted small">{t(lang, 'notif.since')} {new Date(since).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' })}</span>}
+                        {msg && <span className="muted small">{msg}</span>}
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}
+
 function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile | null; onReload: () => void }) {
     const navigate = useNavigate();
     const [data, setData] = useState<DashData | null>(null);
@@ -786,6 +884,7 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
                         }}
                     />
                 )}
+                {session.role === 'parent' && <NotifyBox lang={lang} session={session} />}
                 {data.players.length === 0 ? (
                     <p className="muted">{t(lang, 'dash.noPlayers')}</p>
                 ) : isStaff ? (
