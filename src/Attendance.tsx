@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
 import { t, type Lang } from './i18n';
 import type { Profile } from './api';
+import { QrCard, QrScanner } from './Qr';
 
 type Team = { id: string; name: string; coach_id: string | null };
 type Sess = { id: string; team_id: string; starts_at: string; pitch: string };
-type Pl = { id: string; team_id: string | null; full_name: string; position: string; jersey_no: number | null };
+type Pl = { id: string; team_id: string | null; full_name: string; position: string; jersey_no: number | null; code: string };
 type Status = 'present' | 'late' | 'absent';
 
 const TZ = 'Africa/Cairo';
@@ -43,6 +44,8 @@ export function AttendanceView({ lang, session }: { lang: Lang; session: Profile
     const [sheet, setSheet] = useState(false);
     const [when, setWhen] = useState(nowLocal());
     const [pitch, setPitch] = useState('');
+    const [scan, setScan] = useState(false);
+    const [qr, setQr] = useState<Pl | null>(null);
 
     const staff = !!session && (session.role === 'coach' || session.role === 'admin');
     const isAdmin = session?.role === 'admin';
@@ -52,7 +55,7 @@ export function AttendanceView({ lang, session }: { lang: Lang; session: Profile
         const [a, b, c] = await Promise.all([
             supabase.from('teams').select('id,name,coach_id').order('name'),
             supabase.from('sessions').select('*').order('starts_at', { ascending: false }).limit(80),
-            supabase.from('players').select('id,team_id,full_name,position,jersey_no').order('full_name'),
+            supabase.from('players').select('id,team_id,full_name,position,jersey_no,code').order('full_name'),
         ]);
         const bad = [a, b, c].find((r) => r.error);
         if (bad?.error) setMsg({ text: bad.error.message, bad: true });
@@ -146,6 +149,20 @@ export function AttendanceView({ lang, session }: { lang: Lang; session: Profile
             setMsg({ text: r.error.message, bad: true });
         }
     };
+
+    const onScan = useCallback(
+        (code: string) => {
+            const found = squad.find((p) => p.code === code);
+            if (!found) {
+                setMsg({ text: t(lang, 'att.scanNo'), bad: true });
+                return;
+            }
+            void mark(found.id, 'present');
+            setMsg({ text: `${t(lang, 'att.scanOk')} ${found.full_name}`, bad: false });
+        },
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [squad, sessId, lang],
+    );
 
     const allPresent = async () => {
         if (!sess) return;
@@ -254,6 +271,9 @@ export function AttendanceView({ lang, session }: { lang: Lang; session: Profile
                             <button className="btn btn-dark sm" type="button" disabled={busy || counts.none === 0} onClick={() => void allPresent()}>
                                 {t(lang, 'att.all')}
                             </button>
+                            <button className="btn btn-ghost sm" type="button" onClick={() => setScan(true)}>
+                                {t(lang, 'att.scan')}
+                            </button>
                         </div>
                     )}
 
@@ -267,6 +287,9 @@ export function AttendanceView({ lang, session }: { lang: Lang; session: Profile
                                             <strong>{p.full_name}</strong>
                                             <small>{p.position || '-'}</small>
                                         </div>
+                                        <button type="button" className="qr-mini" aria-label={t(lang, 'att.qr')} onClick={() => setQr(p)}>
+                                            QR
+                                        </button>
                                     </div>
                                     <div className="att-taps" role="group" aria-label={p.full_name}>
                                         {STATUSES.map((st) => (
@@ -286,6 +309,9 @@ export function AttendanceView({ lang, session }: { lang: Lang; session: Profile
                             {!squad.length && <p className="muted">{t(lang, 'att.noPlayers')}</p>}
                         </div>
                     )}
+
+                    {scan && <QrScanner lang={lang} onCode={onScan} onClose={() => setScan(false)} />}
+                    {qr && <QrCard lang={lang} name={qr.full_name} code={qr.code} onClose={() => setQr(null)} />}
                 </>
             )}
 
