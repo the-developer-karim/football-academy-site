@@ -73,6 +73,19 @@ Two functions create the rows, and both check consent themselves:
 Each row carries a `ref_key` (`session:<id>`, `fee:<id>`) with a unique index on
 `(parent_id, ref_key)`, so running either function twice in a day does not duplicate anything.
 
+### What gets a reminder
+
+| kind | created by | when |
+| --- | --- | --- |
+| `session` | `notif_enqueue_sessions(24)` | a session starts within the window |
+| `absence` | `notif_enqueue_absences(24)` | a session just happened and the player was marked absent |
+| `fee_due` | `notif_enqueue_fee_due(5)` | the coming month starts within the window and is not paid yet |
+| `fee` | `notif_enqueue_fees()` | a fee is already overdue |
+
+Each one is written once per event (`ref_key`), so the same absence or the same month never sends
+twice. `fee_due` deliberately comes before the due date: a parent hears about the month before it
+turns late, not after.
+
 ### Three gates
 
 A row reaches a parent's inbox only if all three hold, and all three are checked in the database,
