@@ -3,9 +3,10 @@ import type { Lang } from './i18n';
 import { supabase } from './supabase';
 import { ProgressView } from './Progress';
 import { CodeChip } from './Code';
+import { Schools, type School, type SchoolStat } from './Schools';
 
-type Team = { id: string; name: string; coach_id: string | null };
-type Player = { id: string; team_id: string | null; full_name: string; position: string; birth_year: number | null; jersey_no: number | null; code: string; code_used_at: string | null };
+type Team = { id: string; name: string; coach_id: string | null; school_id: string | null };
+type Player = { id: string; team_id: string | null; school_id: string | null; full_name: string; position: string; birth_year: number | null; jersey_no: number | null; code: string; code_used_at: string | null };
 type Sess = { id: string; team_id: string; starts_at: string; pitch: string };
 type Fee = { id: string; player_id: string; period: string; amount: number; status: 'paid' | 'late' };
 type Coach = { id: string; full_name: string; contact: string; approved: boolean };
@@ -21,6 +22,21 @@ const D: Record<string, { ar: string; en: string }> = {
     fees: { ar: 'الاشتراكات', en: 'Fees' },
     coaches: { ar: 'المدربين', en: 'Coaches' },
     progress: { ar: 'التقدم', en: 'Progress' },
+    schools: { ar: 'المدارس', en: 'Schools' },
+    contact: { ar: 'التواصل', en: 'Contact' },
+    schoolPays: { ar: 'المدرسة تدفع', en: 'School pays' },
+    parentsPay: { ar: 'أولياء الأمور يدفعون', en: 'Parents pay' },
+    both: { ar: 'الاثنين', en: 'Both' },
+    active: { ar: 'مفعّلة', en: 'Active' },
+    inactive: { ar: 'موقوفة', en: 'Paused' },
+    activate: { ar: 'تفعيل', en: 'Activate' },
+    deactivate: { ar: 'إيقاف', en: 'Pause' },
+    manage: { ar: 'إدارة', en: 'Manage' },
+    attachTeam: { ar: 'أضف فريق للمدرسة', en: 'Attach a team' },
+    attachPlayer: { ar: 'أضف لاعب للمدرسة', en: 'Attach a player' },
+    detach: { ar: 'اضغط للفصل', en: 'Click to detach' },
+    viaTeam: { ar: 'داخل المدرسة عن طريق فريقه', en: 'In this school through their team' },
+    noSchools: { ar: 'مفيش مدارس لسه. أضف أول مدرسة من الفورم فوق.', en: 'No schools yet. Add the first one above.' },
     add: { ar: 'إضافة', en: 'Add' },
     save: { ar: 'حفظ', en: 'Save' },
     edit: { ar: 'تعديل', en: 'Edit' },
@@ -96,19 +112,23 @@ export function AdminPanel({ lang }: { lang: Lang }) {
     const [fees, setFees] = useState<Fee[]>([]);
     const [coaches, setCoaches] = useState<Coach[]>([]);
     const [stats, setStats] = useState<Stat[]>([]);
+    const [schools, setSchools] = useState<School[]>([]);
+    const [schoolStats, setSchoolStats] = useState<SchoolStat[]>([]);
     const [ready, setReady] = useState(false);
     const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
 
     const load = useCallback(async () => {
-        const [a, b, c, d, e, f] = await Promise.all([
+        const [a, b, c, d, e, f, g, h] = await Promise.all([
             supabase.from('teams').select('*').order('name'),
             supabase.from('players').select('*').order('full_name'),
             supabase.from('sessions').select('*').order('starts_at', { ascending: false }),
             supabase.from('fees').select('*'),
             supabase.from('profiles').select('id,full_name,contact,approved').eq('role', 'coach').order('created_at'),
             supabase.from('player_attendance_stats').select('*'),
+            supabase.from('schools').select('*').order('created_at'),
+            supabase.from('school_overview').select('*'),
         ]);
-        const err = [a, b, c, d, e, f].find((r) => r.error);
+        const err = [a, b, c, d, e, f, g, h].find((r) => r.error);
         if (err?.error) setMsg({ text: err.error.message, bad: true });
         setTeams((a.data ?? []) as Team[]);
         setPlayers((b.data ?? []) as Player[]);
@@ -116,6 +136,8 @@ export function AdminPanel({ lang }: { lang: Lang }) {
         setFees((d.data ?? []) as Fee[]);
         setCoaches((e.data ?? []) as Coach[]);
         setStats((f.data ?? []) as Stat[]);
+        setSchools((g.data ?? []) as School[]);
+        setSchoolStats((h.data ?? []) as SchoolStat[]);
         setReady(true);
     }, []);
 
@@ -133,7 +155,7 @@ export function AdminPanel({ lang }: { lang: Lang }) {
     };
 
     const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name ?? L('noTeam');
-    const tabs = ['overview', 'teams', 'players', 'sessions', 'fees', 'progress', 'coaches'];
+    const tabs = ['overview', 'teams', 'players', 'sessions', 'fees', 'progress', 'coaches', 'schools'];
     const pendingCoaches = coaches.filter((c) => !c.approved).length;
 
     return (
@@ -159,6 +181,7 @@ export function AdminPanel({ lang }: { lang: Lang }) {
                     {tab === 'fees' && <Fees L={L} players={players} fees={fees} run={run} />}
                     {tab === 'progress' && <AdminProgress lang={lang} players={players} />}
                     {tab === 'coaches' && <Coaches L={L} coaches={coaches} teams={teams} run={run} />}
+                    {tab === 'schools' && <Schools L={L} schools={schools} stats={schoolStats} teams={teams} players={players} run={run} />}
                 </>
             )}
         </section>
