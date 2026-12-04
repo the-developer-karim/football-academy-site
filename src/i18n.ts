@@ -121,6 +121,8 @@ const dict: Record<string, Entry> = {
     'dash.ofSessions': { ar: 'من 25 حصة', en: 'of 25 sessions' },
     'dash.pitch': { ar: 'الملعب الرئيسي', en: 'Main pitch' },
     'dash.children': { ar: 'اللاعيبة المربوطين بيك', en: 'Your linked players' },
+    'dash.upcoming': { ar: 'الحصص الجاية', en: 'Upcoming sessions' },
+    'dash.upcomingNone': { ar: 'مفيش حصص جاية متسجلة.', en: 'No upcoming sessions yet.' },
     'dash.fee': { ar: 'الاشتراك', en: 'Subscription' },
     'dash.fee.ok': { ar: 'مدفوع', en: 'Paid' },
     'dash.fee.late': { ar: 'متأخر', en: 'Overdue' },
