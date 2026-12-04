@@ -225,6 +225,35 @@ const dict: Record<string, Entry> = {
 
     'pwa.install': { ar: 'ثبّت التطبيق على الموبايل', en: 'Install the app' },
     'pwa.iosHint': { ar: 'على الآيفون: دوس على زر المشاركة فوق، وبعدين «إضافة إلى الشاشة الرئيسية».', en: 'On iPhone: tap Share, then "Add to Home Screen".' },
+
+    'skill.technique': { ar: 'التحكم بالكرة', en: 'Ball control' },
+    'skill.passing': { ar: 'التمرير', en: 'Passing' },
+    'skill.shooting': { ar: 'التسديد', en: 'Shooting' },
+    'skill.fitness': { ar: 'اللياقة والسرعة', en: 'Fitness and speed' },
+    'skill.tactics': { ar: 'الفهم التكتيكي', en: 'Game understanding' },
+    'skill.teamwork': { ar: 'اللعب الجماعي', en: 'Teamwork' },
+    'skill.attitude': { ar: 'الالتزام والمجهود', en: 'Effort and discipline' },
+
+    'rep.link': { ar: 'تقرير الشهر (PDF)', en: 'Monthly report (PDF)' },
+    'rep.title': { ar: 'تقرير شهري', en: 'Monthly report' },
+    'rep.back': { ar: 'رجوع للوحة', en: 'Back to dashboard' },
+    'rep.prev': { ar: 'الشهر السابق', en: 'Previous month' },
+    'rep.next': { ar: 'الشهر الجاي', en: 'Next month' },
+    'rep.pdf': { ar: 'حفظ PDF', en: 'Save as PDF' },
+    'rep.attendance': { ar: 'نسبة الحضور', en: 'Attendance' },
+    'rep.reviews': { ar: 'عدد التقييمات', en: 'Reviews' },
+    'rep.overall': { ar: 'المستوى العام', en: 'Overall level' },
+    'rep.outOf10': { ar: 'من 10', en: 'out of 10' },
+    'rep.attendanceTitle': { ar: 'الحضور في الشهر', en: 'Attendance this month' },
+    'rep.reviewsTitle': { ar: 'تقييم المدرب في الشهر', en: 'Coach reviews this month' },
+    'rep.session': { ar: 'الحصة', en: 'Session' },
+    'rep.status': { ar: 'الحضور', en: 'Status' },
+    'rep.average': { ar: 'المتوسط', en: 'Average' },
+    'rep.noSessions': { ar: 'مفيش حصص متسجلة للفريق في الشهر ده.', en: 'No sessions recorded for this team this month.' },
+    'rep.noReviews': { ar: 'مفيش تقييمات من المدرب في الشهر ده.', en: 'No coach reviews this month.' },
+    'rep.noAccess': { ar: 'التقرير ده مش متاح لحسابك.', en: 'This report is not available to your account.' },
+    'rep.noAccessBody': { ar: 'التقرير بيظهر لولي الأمر أو اللاعب صاحب الحساب، وللمدرب والإدارة.', en: 'A report opens for the player, their parent, their coach and the admin.' },
+    'rep.footer': { ar: 'تقرير من أكاديمية البشير لكرة القدم.', en: 'A report from Al-Basheer Football Academy.' },
 };
 
 export function t(lang: Lang, key: string): string {
