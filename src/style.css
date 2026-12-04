@@ -374,3 +374,4 @@ html,body,#root{height:100%}
 .schip{font:inherit;font-size:.85rem;border:1.5px solid var(--line);background:var(--bg);color:var(--navy);border-radius:999px;padding:.2rem .7rem;cursor:pointer}
 .schip:hover{border-color:var(--gold2);background:#fffaf0}
 @media(max-width:640px){.school-attach{grid-template-columns:1fr}}
+.fees-split{display:flex;flex-direction:column;gap:.1rem;font-size:.95rem;line-height:1.5}

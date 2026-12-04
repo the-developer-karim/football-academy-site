@@ -138,7 +138,10 @@ export function Schools({ L, schools, stats, teams, players, run }: {
                                         <div className="stat"><small>{L('attendance')}</small><strong>{pct(st)}%</strong></div>
                                         <div className="stat">
                                             <small>{L('fees')}</small>
-                                            <strong>{money(Number(st?.fees_paid ?? 0))} / {money(Number(st?.fees_late ?? 0))}</strong>
+                                            <strong className="fees-split">
+                                                <span>{L('paid')} {money(Number(st?.fees_paid ?? 0))}</span>
+                                                <span>{L('overdue')} {money(Number(st?.fees_late ?? 0))}</span>
+                                            </strong>
                                         </div>
                                     </div>
                                     <div className="school-actions">
