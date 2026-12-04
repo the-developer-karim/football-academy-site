@@ -127,8 +127,15 @@ export function RotatingQr({ lang }: { lang: Lang }) {
             setError('');
         };
         void load();
-        const poll = window.setInterval(() => void load(), 15000);
-        const tick = window.setInterval(() => setLeft((v) => (v > 0 ? v - 1 : 0)), 1000);
+        // The code changes on the minute, so the countdown comes from the clock rather
+        // than a counter that can drift, and the code is refreshed as it runs out.
+        const secsLeft = () => 60 - (Math.floor(Date.now() / 1000) % 60);
+        const poll = window.setInterval(() => void load(), 10000);
+        const tick = window.setInterval(() => {
+            const s = secsLeft();
+            setLeft(s);
+            if (s <= 2) void load();
+        }, 1000);
         return () => {
             live = false;
             window.clearInterval(poll);
