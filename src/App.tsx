@@ -612,6 +612,12 @@ function PlayerCard({ lang, player, data, invite, canEdit, userId }: { lang: Lan
             </div>
             <Meter value={share} label={`${t(lang, 'dash.attendance')} ${share}%`} />
             {stat && <p className="muted small">{sessionsText(lang, stat.attended, stat.total)}</p>}
+            {fee && (
+                <div className="kid-row">
+                    <span>{t(lang, 'dash.fee')}</span>
+                    <strong>{t(lang, fee.status === 'paid' ? 'dash.fee.ok' : 'dash.fee.late')} · {fmtDate(lang, fee.period)}</strong>
+                </div>
+            )}
             <div className="kid-row">
                 <span>{t(lang, 'dash.next')}</span>
                 <strong>{next ? fmtDate(lang, next.starts_at) : t(lang, 'dash.noNext')}</strong>
@@ -907,6 +913,31 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
                     </>
                 ) : (
                     <>
+                        {session.role === 'parent' && (
+                            <>
+                                <h2 className="dash-h">{t(lang, 'dash.upcoming')}</h2>
+                                {(() => {
+                                    const upcoming = data.players
+                                        .map((p) => ({ player: p, sess: p.team_id ? data.nextSession[p.team_id] : undefined }))
+                                        .filter((x) => !!x.sess)
+                                        .sort((a, b) => (a.sess!.starts_at < b.sess!.starts_at ? -1 : 1));
+                                    if (upcoming.length === 0) return <p className="muted small">{t(lang, 'dash.upcomingNone')}</p>;
+                                    return (
+                                        <div className="list">
+                                            {upcoming.map(({ player, sess }) => (
+                                                <div className="item" key={`${player.id}-${sess!.id}`}>
+                                                    <span className="avatar">{player.jersey_no ?? initial(player.full_name)}</span>
+                                                    <div className="roster-name">
+                                                        <strong>{player.full_name}</strong>
+                                                        <small>{fmtDate(lang, sess!.starts_at)}{sess!.pitch ? ` · ${sess!.pitch}` : ''}</small>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    );
+                                })()}
+                            </>
+                        )}
                         <h2 className="dash-h">{t(lang, session.role === 'parent' ? 'dash.children' : 'dash.profile')}</h2>
                         <div className="grid grid-2">
                             {data.players.map((p) => (
