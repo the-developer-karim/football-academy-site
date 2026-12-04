@@ -23,6 +23,7 @@ the browser.
 src/
   App.tsx        app shell, header + hamburger menu, home, sign in / sign up, dashboard, coach roster
   Admin.tsx      admin panel tabs: overview, teams, players, sessions, fees, progress, coaches
+  Attendance.tsx one-tap session attendance for coaches at /attendance
   Progress.tsx   progress view (KPI cards, charts) and the coach review form
   Code.tsx       the player invite code chip (tap to copy)
   api.ts         all Supabase reads and writes

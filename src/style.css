@@ -272,3 +272,36 @@ html,body,#root{height:100%}
 .link-btn.block{display:inline-block;padding:.3rem 0;color:var(--gold2);font-weight:700}
 @media(max-width:900px){.charts{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.skill,.slider{grid-template-columns:105px 1fr 24px 56px}.slider{grid-template-columns:105px 1fr 24px}}
 .roster-row.pick{cursor:pointer}.roster-row.pick:hover{background:#fffaf0}.roster-row.sel{background:#fff4d6}
+/* attendance: coach one-tap screen */
+.attpage{max-width:860px}
+.att-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.4rem}
+.att-head .admin-h{margin-bottom:.1rem}
+.att-head .btn{flex:none}
+.dash-cta{margin-bottom:1rem}
+.sess-strip{display:flex;gap:.5rem;overflow-x:auto;padding:.2rem 0 .6rem;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.sess-chip{flex:none;font:inherit;text-align:center;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:14px;padding:.5rem .9rem;cursor:pointer;min-width:6.5rem;line-height:1.35}
+.sess-chip strong{display:block;font-size:.9rem}
+.sess-chip small{display:block;color:var(--mut);font-size:.75rem}
+.sess-chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.sess-chip.on small{color:var(--gold)}
+.att-sum{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.2rem 0 .8rem}
+.cnt{font-size:.8rem;font-weight:700;border-radius:99px;padding:.15rem .7rem;white-space:nowrap}
+.cnt.ok{background:#dcfce7;color:#166534}
+.cnt.late{background:#fef3c7;color:#92400e}
+.cnt.bad{background:#fee2e2;color:#991b1b}
+.cnt.none{background:#e8ecf4;color:var(--navy3)}
+.att-sum .btn{margin-inline-start:auto}
+.att-list{display:grid;gap:.6rem}
+@media(min-width:760px){.att-list{grid-template-columns:repeat(2,1fr)}}
+.att-card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:.7rem .85rem;display:grid;gap:.55rem}
+.att-card.present{border-color:#86efac;background:#f7fef9}
+.att-card.late{border-color:#fcd34d;background:#fffdf5}
+.att-card.absent{border-color:#fca5a5;background:#fff7f7}
+.att-card-top{display:flex;gap:.7rem;align-items:center}
+.att-card-top small{display:block;color:var(--mut);font-size:.8rem}
+.att-taps{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem}
+.att-tap{font:inherit;font-weight:700;font-size:.9rem;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--mut);cursor:pointer;transition:.15s}
+.att-tap:active{transform:scale(.97)}
+.att-tap.present.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.att-tap.late.on{background:#d97706;border-color:#d97706;color:#fff}
+.att-tap.absent.on{background:#dc2626;border-color:#dc2626;color:#fff}
