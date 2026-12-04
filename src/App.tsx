@@ -10,6 +10,7 @@ import { supabase } from './supabase';
 import { AdminPanel } from './Admin';
 import { AttendanceView } from './Attendance';
 import { ReportView } from './Report';
+import { SchoolReportView } from './SchoolReport';
 import { ProgressView } from './Progress';
 import pitchPhoto from './photos/pitch.jpg';
 import logo from './brand/logo.png';
@@ -1020,6 +1021,7 @@ export function App() {
                         <Route path="/dashboard" element={<Dashboard lang={lang} session={session} onReload={refresh} />} />
                         <Route path="/attendance" element={<AttendanceView lang={lang} session={session} />} />
                         <Route path="/report/:playerId" element={<ReportView lang={lang} />} />
+                        <Route path="/school-report/:schoolId" element={<SchoolReportView lang={lang} />} />
                         <Route path="*" element={<Home lang={lang} session={session} />} />
                     </Routes>
                 )}
