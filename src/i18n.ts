@@ -59,8 +59,8 @@ const dict: Record<string, Entry> = {
 
     'note.title': { ar: 'نسخة للمراجعة', en: 'Draft for review' },
     'note.body': {
-        ar: 'الصورة والشعار مؤقتين لحد ما تبعتلنا الشعار. الصلاحيات هنا للعرض، والتحقق الحقيقي منها بيتم على السيرفر لما نربط قاعدة البيانات.',
-        en: 'The image and logo mark are placeholders until you send the logo. Permissions here are for the demo; the real check runs on the server once we connect a database.',
+        ar: 'صورة الملعب مؤقتة. الصلاحيات هنا للعرض، والتحقق الحقيقي منها بيتم على السيرفر لما نربط قاعدة البيانات.',
+        en: 'The pitch photo is a placeholder. Permissions here are for the demo; the real check runs on the server once we connect a database.',
     },
     'auth.demoNote': {
         ar: 'الدخول في النسخة دي تجريبي ومش متوصل بقاعدة بيانات. جرّب أي نوع حساب تشوف لوحته.',

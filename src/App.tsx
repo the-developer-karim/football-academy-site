@@ -33,6 +33,7 @@ import {
 } from './data';
 import type { LText, Player } from './data';
 import pitchPhoto from './photos/pitch.jpg';
+import logo from './brand/logo.png';
 
 type Role = 'player' | 'parent' | 'coach';
 type Session = { role: Role; name: LText } | null;
@@ -69,9 +70,7 @@ function TopBar({
     return (
         <header className="acad-bar">
             <Link to="/" className="acad-brand">
-                <span className="acad-mark" aria-hidden="true">
-                    {lang === 'ar' ? 'ب' : 'B'}
-                </span>
+                <img className="acad-mark" src={logo} alt="" width={56} height={56} />
                 <span className="acad-brand-text">
                     <strong>{t(lang, 'brand')}</strong>
                     <span>{t(lang, 'brandSub')}</span>
