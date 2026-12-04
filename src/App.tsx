@@ -5,6 +5,7 @@ import { t } from './i18n';
 import type { DashData, PlayerRow, Profile, Role } from './api';
 import { createInvite, loadDashboard, loadProfile, redeemInvite, signIn, signOut, signUp } from './api';
 import { supabase } from './supabase';
+import { AdminPanel } from './Admin';
 import pitchPhoto from './photos/pitch.jpg';
 import logo from './brand/logo.png';
 
@@ -116,16 +117,18 @@ function TopBar({
                     <NavLink to="/" end>
                         {t(lang, 'nav.home')}
                     </NavLink>
-                    {session && <NavLink to="/dashboard">{t(lang, 'nav.dashboard')}</NavLink>}
                 </nav>
                 <div className="bar-tools">
                     <button type="button" className="chip" onClick={onToggleLang} aria-label={t(lang, 'nav.lang')}>
                         {lang === 'ar' ? 'EN' : 'ع'}
                     </button>
                     {session ? (
-                        <Btn variant="ghost" onClick={onSignOut}>
-                            {t(lang, 'nav.logout')}
-                        </Btn>
+                        <>
+                            <Btn onClick={() => navigate('/dashboard')}>{t(lang, 'nav.dashboard')}</Btn>
+                            <Btn variant="ghost" onClick={onSignOut}>
+                                {t(lang, 'nav.logout')}
+                            </Btn>
+                        </>
                     ) : (
                         <>
                             <button type="button" className="link-btn" onClick={() => navigate('/login')}>
@@ -158,7 +161,7 @@ function Footer({ lang }: { lang: Lang }) {
 
 /* ---------- home ---------- */
 
-function Home({ lang }: { lang: Lang }) {
+function Home({ lang, session }: { lang: Lang; session: Profile | null }) {
     const navigate = useNavigate();
     const features = [
         ['users', 'f1'],
@@ -177,10 +180,16 @@ function Home({ lang }: { lang: Lang }) {
                         <h1>{t(lang, 'home.title')}</h1>
                         <p>{t(lang, 'home.intro')}</p>
                         <div className="actions">
-                            <Btn onClick={() => navigate('/signup')}>{t(lang, 'home.ctaPrimary')}</Btn>
-                            <Btn variant="ghost" onClick={() => navigate('/login')}>
-                                {t(lang, 'home.ctaSecondary')}
-                            </Btn>
+                            {session ? (
+                                <Btn onClick={() => navigate('/dashboard')}>{t(lang, 'nav.dashboard')}</Btn>
+                            ) : (
+                                <>
+                                    <Btn onClick={() => navigate('/signup')}>{t(lang, 'home.ctaPrimary')}</Btn>
+                                    <Btn variant="ghost" onClick={() => navigate('/login')}>
+                                        {t(lang, 'home.ctaSecondary')}
+                                    </Btn>
+                                </>
+                            )}
                         </div>
                         <dl className="stats">
                             <div>
@@ -276,8 +285,8 @@ function Home({ lang }: { lang: Lang }) {
                         <h2>{t(lang, 'cta.title')}</h2>
                         <p>{t(lang, 'cta.body')}</p>
                     </div>
-                    <Btn variant="dark" onClick={() => navigate('/signup')}>
-                        {t(lang, 'home.ctaPrimary')}
+                    <Btn variant="dark" onClick={() => navigate(session ? '/dashboard' : '/signup')}>
+                        {session ? t(lang, 'nav.dashboard') : t(lang, 'home.ctaPrimary')}
                     </Btn>
                 </div>
             </section>
@@ -628,9 +637,11 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
         );
     }
 
+    if (session.role === 'admin') return <AdminPanel lang={lang} />;
+
     const displayName = session.full_name || session.contact;
     const greeting = lang === 'ar' ? `${t(lang, 'dash.welcome')}، ${displayName}` : `${t(lang, 'dash.welcome')}, ${displayName}`;
-    const isStaff = session.role === 'coach' || session.role === 'admin';
+    const isStaff = session.role === 'coach';
 
     let body: React.ReactNode;
     if (session.role === 'coach' && !session.approved) {
@@ -656,7 +667,7 @@ function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile |
                         />
                     </div>
                 )}
-                {session.role !== 'coach' && session.role !== 'admin' && (
+                {session.role !== 'coach' && (
                     <LinkBox
                         lang={lang}
                         onDone={() => {
@@ -751,11 +762,11 @@ export function App() {
                     <p className="wrap muted empty">{t(lang, 'dash.loading')}</p>
                 ) : (
                     <Routes>
-                        <Route path="/" element={<Home lang={lang} />} />
+                        <Route path="/" element={<Home lang={lang} session={session} />} />
                         <Route path="/login" element={<Login lang={lang} />} />
                         <Route path="/signup" element={<Signup lang={lang} />} />
                         <Route path="/dashboard" element={<Dashboard lang={lang} session={session} onReload={refresh} />} />
-                        <Route path="*" element={<Home lang={lang} />} />
+                        <Route path="*" element={<Home lang={lang} session={session} />} />
                     </Routes>
                 )}
             </main>
