@@ -4,6 +4,7 @@ import { supabase } from './supabase';
 import { ProgressView } from './Progress';
 import { CodeChip } from './Code';
 import { Schools, type School, type SchoolStat } from './Schools';
+import { PaymentsAdmin } from './Payments';
 
 type Team = { id: string; name: string; coach_id: string | null; school_id: string | null };
 type Player = { id: string; team_id: string | null; school_id: string | null; full_name: string; position: string; birth_year: number | null; jersey_no: number | null; code: string; code_used_at: string | null };
@@ -23,6 +24,7 @@ const D: Record<string, { ar: string; en: string }> = {
     coaches: { ar: 'المدربين', en: 'Coaches' },
     progress: { ar: 'التقدم', en: 'Progress' },
     schools: { ar: 'المدارس', en: 'Schools' },
+    payments: { ar: 'المدفوعات', en: 'Payments' },
     contact: { ar: 'التواصل', en: 'Contact' },
     schoolPays: { ar: 'المدرسة تدفع', en: 'School pays' },
     parentsPay: { ar: 'أولياء الأمور يدفعون', en: 'Parents pay' },
@@ -155,7 +157,7 @@ export function AdminPanel({ lang }: { lang: Lang }) {
     };
 
     const teamName = (id: string | null) => teams.find((t) => t.id === id)?.name ?? L('noTeam');
-    const tabs = ['overview', 'teams', 'players', 'sessions', 'fees', 'progress', 'coaches', 'schools'];
+    const tabs = ['overview', 'teams', 'players', 'sessions', 'fees', 'payments', 'progress', 'coaches', 'schools'];
     const pendingCoaches = coaches.filter((c) => !c.approved).length;
 
     return (
@@ -181,6 +183,7 @@ export function AdminPanel({ lang }: { lang: Lang }) {
                     {tab === 'fees' && <Fees L={L} players={players} fees={fees} run={run} />}
                     {tab === 'progress' && <AdminProgress lang={lang} players={players} />}
                     {tab === 'coaches' && <Coaches L={L} coaches={coaches} teams={teams} run={run} />}
+                    {tab === 'payments' && <PaymentsAdmin lang={lang} />}
                     {tab === 'schools' && <Schools L={L} schools={schools} stats={schoolStats} teams={teams} players={players} run={run} />}
                 </>
             )}

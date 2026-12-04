@@ -14,7 +14,7 @@ export type PlayerRow = {
     code_used_by: string | null;
 };
 export type Stat = { player_id: string; attended: number; total: number; percent: number };
-export type Fee = { player_id: string; period: string; amount: number; status: 'paid' | 'late' };
+export type Fee = { id: string; player_id: string; period: string; amount: number; status: 'paid' | 'late' };
 export type Team = { id: string; name: string };
 export type SessionRow = { id: string; team_id: string; starts_at: string; pitch: string };
 
