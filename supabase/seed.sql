@@ -24,3 +24,7 @@ insert into invite_codes (code, player_id, for_role)
 select 'P-' || substr(md5(id::text), 1, 6), id, 'parent' from players;
 insert into invite_codes (code, player_id, for_role)
 select 'K-' || substr(md5(id::text || 'k'), 1, 6), id, 'player' from players;
+
+-- one upcoming session so dashboards show a "next session"
+insert into sessions (team_id, starts_at, pitch)
+select id, date_trunc('day', now()) + interval '3 days 14 hours 30 minutes', 'الملعب الرئيسي' from teams where name = 'فريق 2011';

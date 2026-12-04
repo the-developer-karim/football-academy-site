@@ -2,28 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import type { Lang } from './i18n';
 import { t } from './i18n';
-import {
-    averageAttendance,
-    coachName,
-    nextSession,
-    parentChildren,
-    parentName,
-    percent,
-    pitchName,
-    playerAccount,
-    players,
-    team,
-} from './data';
-import type { LText, Player } from './data';
+import type { DashData, PlayerRow, Profile, Role } from './api';
+import { createInvite, loadDashboard, loadProfile, redeemInvite, signIn, signOut, signUp } from './api';
+import { supabase } from './supabase';
 import pitchPhoto from './photos/pitch.jpg';
 import logo from './brand/logo.png';
 
-type Role = 'player' | 'parent' | 'coach';
-type Session = { role: Role; name: LText } | null;
 
-const roleKeys: Role[] = ['player', 'parent', 'coach'];
+const roleKeys: Array<'player' | 'parent' | 'coach'> = ['player', 'parent', 'coach'];
 
-const say = (value: LText, lang: Lang) => value[lang];
 const initial = (name: string) => name.trim().charAt(0);
 
 /* ---------- small pieces ---------- */
@@ -48,7 +35,7 @@ function Icon({ name }: { name: string }) {
     );
 }
 
-const roleIcon: Record<Role, string> = { player: 'ball', parent: 'shield', coach: 'whistle' };
+const roleIcon: Record<string, string> = { player: 'ball', parent: 'shield', coach: 'whistle', admin: 'shield' };
 
 function Btn({
     variant = 'primary',
@@ -97,8 +84,8 @@ function Meter({ value, label }: { value: number; label: string }) {
     );
 }
 
-function FeeBadge({ lang, fee }: { lang: Lang; fee: 'ok' | 'late' }) {
-    return <span className={`badge badge-${fee}`}>{t(lang, fee === 'ok' ? 'dash.fee.ok' : 'dash.fee.late')}</span>;
+function FeeBadge({ lang, fee }: { lang: Lang; fee: 'paid' | 'late' }) {
+    return <span className={`badge badge-${fee === 'paid' ? 'ok' : 'late'}`}>{t(lang, fee === 'paid' ? 'dash.fee.ok' : 'dash.fee.late')}</span>;
 }
 
 /* ---------- shell ---------- */
@@ -110,7 +97,7 @@ function TopBar({
     onSignOut,
 }: {
     lang: Lang;
-    session: Session;
+    session: Profile | null;
     onToggleLang: () => void;
     onSignOut: () => void;
 }) {
@@ -197,16 +184,16 @@ function Home({ lang }: { lang: Lang }) {
                         </div>
                         <dl className="stats">
                             <div>
-                                <dt>{players.length}</dt>
-                                <dd>{t(lang, 'stats.players')}</dd>
-                            </div>
-                            <div>
-                                <dt>{averageAttendance()}%</dt>
-                                <dd>{t(lang, 'stats.attendance')}</dd>
+                                <dt>{t(lang, 'hero.stat1')}</dt>
+                                <dd>{t(lang, 'hero.stat1d')}</dd>
                             </div>
                             <div>
                                 <dt>3</dt>
                                 <dd>{t(lang, 'stats.roles')}</dd>
+                            </div>
+                            <div>
+                                <dt>{t(lang, 'hero.stat2')}</dt>
+                                <dd>{t(lang, 'hero.stat2d')}</dd>
                             </div>
                         </dl>
                     </div>
@@ -218,8 +205,8 @@ function Home({ lang }: { lang: Lang }) {
                             </span>
                             <div>
                                 <small>{t(lang, 'hero.next')}</small>
-                                <strong>{say(nextSession, lang)}</strong>
-                                <small>{say(pitchName, lang)}</small>
+                                <strong>{t(lang, 'hero.sampleTime')}</strong>
+                                <small>{t(lang, 'hero.samplePitch')}</small>
                             </div>
                         </div>
                     </div>
@@ -313,81 +300,69 @@ function AuthShell({ lang, mode, children }: { lang: Lang; mode: 'login' | 'sign
     );
 }
 
-function Login({ lang, onSignIn }: { lang: Lang; onSignIn: (role: Role, name: LText) => void }) {
+function Login({ lang }: { lang: Lang }) {
+    const navigate = useNavigate();
     const [contact, setContact] = useState('');
     const [password, setPassword] = useState('');
-    const [stage, setStage] = useState<'form' | 'role'>('form');
+    const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
 
-    const submit = () => {
+    const submit = async () => {
         if (!contact.trim() || !password.trim()) {
             setError(t(lang, 'login.error'));
             return;
         }
         setError('');
-        setStage('role');
+        setBusy(true);
+        try {
+            await signIn(contact.trim(), password);
+            navigate('/dashboard');
+            window.scrollTo(0, 0);
+        } catch (e) {
+            setError((e as Error).message);
+        } finally {
+            setBusy(false);
+        }
     };
-
-    const demoName: Record<Role, LText> = { player: playerAccount.name, parent: parentName, coach: coachName };
 
     return (
         <AuthShell lang={lang} mode="login">
             <h1>{t(lang, 'login.title')}</h1>
             <p className="muted">{t(lang, 'login.intro')}</p>
-            {stage === 'form' ? (
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault();
-                        submit();
-                    }}
-                >
-                    <Field label={t(lang, 'login.contact')} value={contact} onChange={setContact} />
-                    <Field label={t(lang, 'login.password')} value={password} onChange={setPassword} secret />
-                    {error && (
-                        <p className="error" role="alert">
-                            {error}
-                        </p>
-                    )}
-                    <Btn type="submit" block>
-                        {t(lang, 'login.submit')}
-                    </Btn>
-                </form>
-            ) : (
-                <div>
-                    <h3>{t(lang, 'login.chooseRole')}</h3>
-                    <p className="muted">{t(lang, 'login.chooseRoleIntro')}</p>
-                    <div className="type-list">
-                        {roleKeys.map((role) => (
-                            <button type="button" className="type" key={role} onClick={() => onSignIn(role, demoName[role])}>
-                                <span className="role-ic">
-                                    <Icon name={roleIcon[role]} />
-                                </span>
-                                <span>
-                                    <strong>{t(lang, `role.${role}`)}</strong>
-                                    <small>{t(lang, `role.${role}.sees`)}</small>
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-                    <button type="button" className="link-btn" onClick={() => setStage('form')}>
-                        {t(lang, 'login.back')}
-                    </button>
-                </div>
-            )}
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    void submit();
+                }}
+            >
+                <Field label={t(lang, 'login.contact')} value={contact} onChange={setContact} />
+                <Field label={t(lang, 'login.password')} value={password} onChange={setPassword} secret />
+                {error && (
+                    <p className="error" role="alert">
+                        {error}
+                    </p>
+                )}
+                <Btn type="submit" block>
+                    {busy ? t(lang, 'auth.wait') : t(lang, 'login.submit')}
+                </Btn>
+            </form>
             <p className="demo-note">{t(lang, 'auth.demoNote')}</p>
         </AuthShell>
     );
 }
 
-function Signup({ lang, onSignUp }: { lang: Lang; onSignUp: (role: Role, name: LText) => void }) {
-    const [role, setRole] = useState<Role | null>(null);
+function Signup({ lang }: { lang: Lang }) {
+    const navigate = useNavigate();
+    const [role, setRole] = useState<'player' | 'parent' | 'coach' | null>(null);
     const [name, setName] = useState('');
     const [contact, setContact] = useState('');
     const [password, setPassword] = useState('');
-    const [extra, setExtra] = useState('');
+    const [code, setCode] = useState('');
+    const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
 
-    const submit = () => {
+    const submit = async () => {
         if (!role) {
             setError(t(lang, 'signup.error.type'));
             return;
@@ -396,8 +371,32 @@ function Signup({ lang, onSignUp }: { lang: Lang; onSignUp: (role: Role, name: L
             setError(t(lang, 'signup.error.fields'));
             return;
         }
+        if (password.length < 6) {
+            setError(t(lang, 'auth.pwShort'));
+            return;
+        }
         setError('');
-        onSignUp(role, { ar: name.trim(), en: name.trim() });
+        setBusy(true);
+        try {
+            const data = await signUp(contact.trim(), password, role, name.trim());
+            if (!data.session) {
+                setNotice(t(lang, 'auth.checkEmail'));
+                return;
+            }
+            if (code.trim() && role !== 'coach') {
+                try {
+                    await redeemInvite(code);
+                } catch (e) {
+                    setError((e as Error).message);
+                }
+            }
+            navigate('/dashboard');
+            window.scrollTo(0, 0);
+        } catch (e) {
+            setError((e as Error).message);
+        } finally {
+            setBusy(false);
+        }
     };
 
     return (
@@ -414,7 +413,6 @@ function Signup({ lang, onSignUp }: { lang: Lang; onSignUp: (role: Role, name: L
                         aria-pressed={role === value}
                         onClick={() => {
                             setRole(value);
-                            setExtra('');
                             setError('');
                         }}
                     >
@@ -431,23 +429,27 @@ function Signup({ lang, onSignUp }: { lang: Lang; onSignUp: (role: Role, name: L
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
-                    submit();
+                    void submit();
                 }}
             >
                 <Field label={t(lang, 'signup.name')} value={name} onChange={setName} />
                 <Field label={t(lang, 'signup.contact')} value={contact} onChange={setContact} />
                 <Field label={t(lang, 'signup.password')} value={password} onChange={setPassword} secret />
-                {role === 'player' && <Field label={t(lang, 'signup.year')} value={extra} onChange={setExtra} />}
-                {role === 'coach' && <Field label={t(lang, 'signup.team')} value={extra} onChange={setExtra} />}
-                {role === 'parent' && <Field label={t(lang, 'signup.invite')} value={extra} onChange={setExtra} />}
-                {role === 'parent' && <p className="muted small">{t(lang, 'signup.inviteHint')}</p>}
+                {(role === 'parent' || role === 'player') && (
+                    <>
+                        <Field label={t(lang, 'signup.invite')} value={code} onChange={setCode} />
+                        <p className="muted small">{t(lang, 'signup.inviteHint')}</p>
+                    </>
+                )}
+                {role === 'coach' && <p className="muted small">{t(lang, 'dash.pending')}</p>}
                 {error && (
                     <p className="error" role="alert">
                         {error}
                     </p>
                 )}
+                {notice && <p className="notice">{notice}</p>}
                 <Btn type="submit" block>
-                    {t(lang, 'signup.submit')}
+                    {busy ? t(lang, 'auth.wait') : t(lang, 'signup.submit')}
                 </Btn>
             </form>
             <p className="demo-note">{t(lang, 'auth.demoNote')}</p>
@@ -466,116 +468,150 @@ function StatCard({ label, value }: { label: string; value: string }) {
     );
 }
 
-function sessionsText(lang: Lang, p: Player) {
-    return lang === 'ar' ? `${p.attended} من ${p.total} حصة` : `${p.attended} of ${p.total} sessions`;
+function fmtDate(lang: Lang, iso?: string) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: 'Africa/Cairo',
+    });
 }
 
-function PlayerView({ lang }: { lang: Lang }) {
-    const player = playerAccount;
-    const share = percent(player);
-    return (
-        <>
-            <div className="stats-grid">
-                <StatCard label={t(lang, 'dash.team')} value={say(team, lang)} />
-                <StatCard label={t(lang, 'dash.position')} value={say(player.position, lang)} />
-                <StatCard label={t(lang, 'dash.jersey')} value={`#${player.jersey}`} />
-                <StatCard label={t(lang, 'dash.year')} value={String(player.year)} />
-            </div>
-            <div className="grid grid-2">
-                <section className="panel">
-                    <h3>{t(lang, 'dash.attendance')}</h3>
-                    <div className="big">{share}%</div>
-                    <Meter value={share} label={`${t(lang, 'dash.attendance')} ${share}%`} />
-                    <p className="muted small">{sessionsText(lang, player)}</p>
-                </section>
-                <section className="panel">
-                    <h3>{t(lang, 'dash.next')}</h3>
-                    <div className="big small-big">{say(nextSession, lang)}</div>
-                    <p className="muted small">{say(pitchName, lang)}</p>
-                    <p className="muted small">
-                        {t(lang, 'dash.coachName')}: {say(coachName, lang)}
-                    </p>
-                </section>
-            </div>
-        </>
-    );
+function sessionsText(lang: Lang, attended: number, total: number) {
+    return lang === 'ar' ? `${attended} من ${total} حصة` : `${attended} of ${total} sessions`;
 }
 
-function PlayerCard({ lang, player }: { lang: Lang; player: Player }) {
-    const share = percent(player);
+function PlayerCard({ lang, player, data, invite }: { lang: Lang; player: PlayerRow; data: DashData; invite?: boolean }) {
+    const stat = data.stats[player.id];
+    const share = stat ? Number(stat.percent) : 0;
+    const fee = data.fees[player.id];
+    const team = player.team_id ? data.teams[player.team_id] : undefined;
+    const next = player.team_id ? data.nextSession[player.team_id] : undefined;
+    const [code, setCode] = useState('');
+    const [err, setErr] = useState('');
     return (
         <article className="panel kid">
             <div className="kid-head">
-                <span className="avatar">{initial(say(player.name, lang))}</span>
+                <span className="avatar">{player.jersey_no ?? initial(player.full_name)}</span>
                 <div>
-                    <strong>{say(player.name, lang)}</strong>
-                    <small>
-                        {say(player.position, lang)} · {say(team, lang)}
-                    </small>
+                    <strong>{player.full_name}</strong>
+                    <small>{[player.position, team?.name].filter(Boolean).join(' · ')}</small>
                 </div>
-                <FeeBadge lang={lang} fee={player.fee} />
+                {fee && <FeeBadge lang={lang} fee={fee.status} />}
             </div>
             <div className="kid-row">
                 <span>{t(lang, 'dash.attendance')}</span>
                 <strong>{share}%</strong>
             </div>
             <Meter value={share} label={`${t(lang, 'dash.attendance')} ${share}%`} />
-            <p className="muted small">{sessionsText(lang, player)}</p>
+            {stat && <p className="muted small">{sessionsText(lang, stat.attended, stat.total)}</p>}
             <div className="kid-row">
                 <span>{t(lang, 'dash.next')}</span>
-                <strong>{say(nextSession, lang)}</strong>
+                <strong>{next ? fmtDate(lang, next.starts_at) : t(lang, 'dash.noNext')}</strong>
             </div>
+            {invite && (
+                <div className="kid-row">
+                    <button
+                        type="button"
+                        className="link-btn gold"
+                        onClick={async () => {
+                            try {
+                                setErr('');
+                                setCode(await createInvite(player.id, 'parent'));
+                            } catch (e) {
+                                setErr((e as Error).message);
+                            }
+                        }}
+                    >
+                        {t(lang, 'dash.invite')}
+                    </button>
+                    {code && (
+                        <strong dir="ltr">
+                            {t(lang, 'dash.inviteMade')}
+                            {code}
+                        </strong>
+                    )}
+                    {err && <span className="error">{err}</span>}
+                </div>
+            )}
         </article>
     );
 }
 
-function ParentView({ lang }: { lang: Lang }) {
+function LinkBox({ lang, onDone }: { lang: Lang; onDone: () => void }) {
+    const [code, setCode] = useState('');
+    const [msg, setMsg] = useState('');
+    const [bad, setBad] = useState(false);
     return (
-        <>
-            <h2 className="dash-h">{t(lang, 'dash.children')}</h2>
-            <div className="grid grid-2">
-                {parentChildren.map((player) => (
-                    <PlayerCard key={player.id} lang={lang} player={player} />
-                ))}
-            </div>
-        </>
+        <section className="panel linkbox">
+            <h3>{t(lang, 'dash.link')}</h3>
+            <form
+                className="linkform"
+                onSubmit={async (e) => {
+                    e.preventDefault();
+                    try {
+                        await redeemInvite(code);
+                        setBad(false);
+                        setMsg(t(lang, 'dash.linked'));
+                        setCode('');
+                        onDone();
+                    } catch (er) {
+                        setBad(true);
+                        setMsg((er as Error).message);
+                    }
+                }}
+            >
+                <input value={code} onChange={(e) => setCode(e.target.value)} dir="ltr" placeholder="P-XXXXXX" />
+                <Btn type="submit">{t(lang, 'dash.linkBtn')}</Btn>
+            </form>
+            {msg && <p className={bad ? 'error' : 'muted small'}>{msg}</p>}
+        </section>
     );
 }
 
-function CoachView({ lang }: { lang: Lang }) {
+function Roster({ lang, data }: { lang: Lang; data: DashData }) {
     return (
-        <>
-            <div className="stats-grid">
-                <StatCard label={t(lang, 'dash.team')} value={say(team, lang)} />
-                <StatCard label={t(lang, 'dash.count')} value={String(players.length)} />
-                <StatCard label={t(lang, 'dash.avg')} value={`${averageAttendance()}%`} />
-                <StatCard label={t(lang, 'dash.next')} value={say(nextSession, lang)} />
-            </div>
-            <h2 className="dash-h">{t(lang, 'dash.roster')}</h2>
-            <div className="roster">
-                {players.map((player) => (
+        <div className="roster">
+            {data.players.map((player) => {
+                const stat = data.stats[player.id];
+                const share = stat ? Number(stat.percent) : 0;
+                const fee = data.fees[player.id];
+                return (
                     <div className="roster-row" key={player.id}>
-                        <span className="avatar">{player.jersey}</span>
+                        <span className="avatar">{player.jersey_no ?? initial(player.full_name)}</span>
                         <div className="roster-name">
-                            <strong>{say(player.name, lang)}</strong>
-                            <small>
-                                {say(player.position, lang)} · {player.year}
-                            </small>
+                            <strong>{player.full_name}</strong>
+                            <small>{[player.position, player.birth_year].filter(Boolean).join(' · ')}</small>
                         </div>
                         <div className="roster-att">
-                            <Meter value={percent(player)} label={`${percent(player)}%`} />
-                            <strong>{percent(player)}%</strong>
+                            <Meter value={share} label={`${share}%`} />
+                            <strong>{share}%</strong>
                         </div>
-                        <FeeBadge lang={lang} fee={player.fee} />
+                        {fee && <FeeBadge lang={lang} fee={fee.status} />}
                     </div>
-                ))}
-            </div>
-        </>
+                );
+            })}
+        </div>
     );
 }
 
-function Dashboard({ lang, session }: { lang: Lang; session: Session }) {
+function Dashboard({ lang, session, onReload }: { lang: Lang; session: Profile | null; onReload: () => void }) {
     const navigate = useNavigate();
+    const [data, setData] = useState<DashData | null>(null);
+    const [error, setError] = useState('');
+    const [tick, setTick] = useState(0);
+    const live = session && (session.role !== 'coach' || session.approved) ? session.id : null;
+
+    useEffect(() => {
+        if (!live) return;
+        setError('');
+        loadDashboard()
+            .then(setData)
+            .catch((e: Error) => setError(e.message));
+    }, [live, tick]);
 
     if (!session) {
         return (
@@ -592,8 +628,69 @@ function Dashboard({ lang, session }: { lang: Lang; session: Session }) {
         );
     }
 
-    const displayName = say(session.name, lang);
+    const displayName = session.full_name || session.contact;
     const greeting = lang === 'ar' ? `${t(lang, 'dash.welcome')}، ${displayName}` : `${t(lang, 'dash.welcome')}, ${displayName}`;
+    const isStaff = session.role === 'coach' || session.role === 'admin';
+
+    let body: React.ReactNode;
+    if (session.role === 'coach' && !session.approved) {
+        body = <p className="panel">{t(lang, 'dash.pending')}</p>;
+    } else if (error) {
+        body = <p className="error">{t(lang, 'dash.error')} ({error})</p>;
+    } else if (!data) {
+        body = <p className="muted">{t(lang, 'dash.loading')}</p>;
+    } else {
+        const avg = data.players.length
+            ? Math.round(data.players.reduce((a, p) => a + Number(data.stats[p.id]?.percent ?? 0), 0) / data.players.length)
+            : 0;
+        body = (
+            <>
+                {isStaff && (
+                    <div className="stats-grid">
+                        <StatCard label={t(lang, 'dash.team')} value={Object.values(data.teams).map((x) => x.name).join('، ') || '-'} />
+                        <StatCard label={t(lang, 'dash.count')} value={String(data.players.length)} />
+                        <StatCard label={t(lang, 'dash.avg')} value={`${avg}%`} />
+                        <StatCard
+                            label={t(lang, 'dash.next')}
+                            value={fmtDate(lang, Object.values(data.nextSession)[0]?.starts_at) || t(lang, 'dash.noNext')}
+                        />
+                    </div>
+                )}
+                {session.role !== 'coach' && session.role !== 'admin' && (
+                    <LinkBox
+                        lang={lang}
+                        onDone={() => {
+                            setTick(tick + 1);
+                            onReload();
+                        }}
+                    />
+                )}
+                {data.players.length === 0 ? (
+                    <p className="muted">{t(lang, 'dash.noPlayers')}</p>
+                ) : isStaff ? (
+                    <>
+                        <h2 className="dash-h">{t(lang, 'dash.roster')}</h2>
+                        <Roster lang={lang} data={data} />
+                        <h2 className="dash-h">{t(lang, 'dash.invite')}</h2>
+                        <div className="grid grid-2">
+                            {data.players.slice(0, 6).map((p) => (
+                                <PlayerCard key={p.id} lang={lang} player={p} data={data} invite />
+                            ))}
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <h2 className="dash-h">{t(lang, session.role === 'parent' ? 'dash.children' : 'dash.profile')}</h2>
+                        <div className="grid grid-2">
+                            {data.players.map((p) => (
+                                <PlayerCard key={p.id} lang={lang} player={p} data={data} />
+                            ))}
+                        </div>
+                    </>
+                )}
+            </>
+        );
+    }
 
     return (
         <section className="wrap dash">
@@ -607,9 +704,7 @@ function Dashboard({ lang, session }: { lang: Lang; session: Session }) {
             <p className="scope">
                 <strong>{t(lang, 'dash.permissions')}:</strong> {t(lang, `dash.scope.${session.role}`)}
             </p>
-            {session.role === 'player' && <PlayerView lang={lang} />}
-            {session.role === 'parent' && <ParentView lang={lang} />}
-            {session.role === 'coach' && <CoachView lang={lang} />}
+            {body}
         </section>
     );
 }
@@ -618,41 +713,51 @@ function Dashboard({ lang, session }: { lang: Lang; session: Session }) {
 
 export function App() {
     const [lang, setLang] = useState<Lang>('ar');
-    const [session, setSession] = useState<Session>(null);
+    const [session, setSession] = useState<Profile | null>(null);
+    const [ready, setReady] = useState(false);
     const navigate = useNavigate();
+
+    const refresh = () => {
+        loadProfile()
+            .then(setSession)
+            .catch(() => setSession(null))
+            .finally(() => setReady(true));
+    };
 
     useEffect(() => {
         document.documentElement.lang = lang;
         document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     }, [lang]);
 
-    const signIn = (role: Role, name: LText) => {
-        setSession({ role, name });
-        navigate('/dashboard');
-        window.scrollTo(0, 0);
-    };
+    useEffect(() => {
+        refresh();
+        const { data } = supabase.auth.onAuthStateChange(() => {
+            setTimeout(refresh, 0);
+        });
+        return () => data.subscription.unsubscribe();
+    }, []);
 
-    const signOut = () => {
+    const doSignOut = async () => {
+        await signOut();
         setSession(null);
         navigate('/');
     };
 
     return (
         <div className="app">
-            <TopBar
-                lang={lang}
-                session={session}
-                onToggleLang={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-                onSignOut={signOut}
-            />
+            <TopBar lang={lang} session={session} onToggleLang={() => setLang(lang === 'ar' ? 'en' : 'ar')} onSignOut={doSignOut} />
             <main>
-                <Routes>
-                    <Route path="/" element={<Home lang={lang} />} />
-                    <Route path="/login" element={<Login lang={lang} onSignIn={signIn} />} />
-                    <Route path="/signup" element={<Signup lang={lang} onSignUp={signIn} />} />
-                    <Route path="/dashboard" element={<Dashboard lang={lang} session={session} />} />
-                    <Route path="*" element={<Home lang={lang} />} />
-                </Routes>
+                {!ready ? (
+                    <p className="wrap muted empty">{t(lang, 'dash.loading')}</p>
+                ) : (
+                    <Routes>
+                        <Route path="/" element={<Home lang={lang} />} />
+                        <Route path="/login" element={<Login lang={lang} />} />
+                        <Route path="/signup" element={<Signup lang={lang} />} />
+                        <Route path="/dashboard" element={<Dashboard lang={lang} session={session} onReload={refresh} />} />
+                        <Route path="*" element={<Home lang={lang} />} />
+                    </Routes>
+                )}
             </main>
             <Footer lang={lang} />
         </div>
