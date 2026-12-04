@@ -245,7 +245,7 @@ export function ProgressView({ lang, playerId, canEdit, userId, isAdmin }: { lan
                         <div className="panel">
                             <h4>{T.radarTitle[lang]}</h4>
                             <Radar lang={lang} latest={latest} prev={prev} />
-                            <p className="legend"><i className="lg gold" /> {T.latest[lang]} {prev && (<><i className="lg grey" /> {T.previous[lang]}</>)}</p>
+                            <p className="legend"><span className="lg-item"><i className="lg gold" />{T.latest[lang]}</span>{prev && <span className="lg-item"><i className="lg grey" />{T.previous[lang]}</span>}</p>
                         </div>
                         <div className="panel">
                             <h4>{T.attTitle[lang]}</h4>
