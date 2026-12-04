@@ -25,3 +25,10 @@ if (current && !location.hostname.startsWith('localhost')) {
         })
         .catch(() => undefined);
 }
+
+// Installable app: the service worker keeps the shell so it opens from the home screen and offline.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+    });
+}

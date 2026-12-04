@@ -14,6 +14,7 @@ import logo from './brand/logo.png';
 
 
 const roleKeys: Array<'player' | 'parent' | 'coach'> = ['player', 'parent', 'coach'];
+type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 const initial = (name: string) => name.trim().charAt(0);
 
@@ -108,8 +109,27 @@ function TopBar({
     const navigate = useNavigate();
     const location = useLocation();
     const [open, setOpen] = useState(false);
+    const [installEvt, setInstallEvt] = useState<InstallEvent | null>(null);
+    const [iosHint, setIosHint] = useState(false);
     const box = useRef<HTMLDivElement | null>(null);
     const close = () => setOpen(false);
+    const standalone =
+        window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    useEffect(() => {
+        const onPrompt = (e: Event) => {
+            e.preventDefault();
+            setInstallEvt(e as InstallEvent);
+        };
+        const onInstalled = () => setInstallEvt(null);
+        window.addEventListener('beforeinstallprompt', onPrompt);
+        window.addEventListener('appinstalled', onInstalled);
+        return () => {
+            window.removeEventListener('beforeinstallprompt', onPrompt);
+            window.removeEventListener('appinstalled', onInstalled);
+        };
+    }, []);
 
     useEffect(() => {
         setOpen(false);
@@ -178,6 +198,24 @@ function TopBar({
                         >
                             {lang === 'ar' ? 'English (EN)' : 'العربية (ع)'}
                         </button>
+                        {!standalone && (installEvt || isIos) && (
+                            <button
+                                type="button"
+                                className="menu-install"
+                                onClick={async () => {
+                                    if (installEvt) {
+                                        close();
+                                        await installEvt.prompt();
+                                        setInstallEvt(null);
+                                    } else {
+                                        setIosHint((v) => !v);
+                                    }
+                                }}
+                            >
+                                {t(lang, 'pwa.install')}
+                            </button>
+                        )}
+                        {iosHint && <p className="menu-note">{t(lang, 'pwa.iosHint')}</p>}
                         <hr />
                         {session ? (
                             <button type="button" className="menu-danger" onClick={() => { close(); onSignOut(); }}>
