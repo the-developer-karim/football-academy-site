@@ -405,3 +405,6 @@ html,body,#root{height:100%}
 .renew-filters .chip{width:auto;height:auto;padding:.4rem .85rem;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--navy);font-size:.85rem;display:inline-flex;gap:.4rem;align-items:center}
 .renew-filters .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .renew-filters .chip-n{font-size:.72rem;opacity:.7}
+
+/* player team card */
+.myteam-line{margin:.2rem 0;font-size:1rem}
