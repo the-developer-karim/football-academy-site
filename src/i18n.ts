@@ -216,6 +216,7 @@ const dict: Record<string, Entry> = {
     'att.qr': { ar: 'كود اللاعب', en: 'Player QR' },
     'att.scanOk': { ar: 'اتسجل حاضر:', en: 'Marked present:' },
     'att.scanNo': { ar: 'الكود ده مش لاعب في الفريق.', en: 'That code is not a player on this team.' },
+    'att.scanExpired': { ar: 'الكود ده انتهى. خليه يحدّث الكود من حسابه.', en: 'That code has expired. Ask him to refresh it on his account.' },
     'att.present': { ar: 'حاضر', en: 'Present' },
     'att.late': { ar: 'متأخر', en: 'Late' },
     'att.absent': { ar: 'غايب', en: 'Absent' },

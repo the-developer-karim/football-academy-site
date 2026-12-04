@@ -408,3 +408,24 @@ html,body,#root{height:100%}
 
 /* player team card */
 .myteam-line{margin:.2rem 0;font-size:1rem}
+
+/* monthly rating card */
+.rating-top{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:.4rem 0 .8rem}
+.rating-score{display:flex;flex-direction:column;align-items:center;background:#13274a;color:#fff;border-radius:14px;padding:.6rem 1rem;min-width:86px}
+.rating-score strong{font-size:1.8rem;line-height:1}
+.rating-score small{font-size:.7rem;opacity:.8}
+.rating-meta{display:flex;flex-direction:column;gap:.3rem;flex:1;min-width:180px}
+.rating-line{width:100%;max-width:260px;height:auto}
+.rating-bars{display:grid;gap:.35rem}
+.rating-row{display:grid;grid-template-columns:7.5rem 1fr 1.6rem;gap:.5rem;align-items:center;font-size:.82rem}
+.rating-row small{color:var(--muted)}
+.rating-bar{background:#eef1f6;border-radius:999px;height:8px;overflow:hidden}
+.rating-bar span{display:block;height:100%;background:#e0a82e;border-radius:999px}
+.rating-note{margin-top:.6rem}
+
+/* player's own rotating code */
+.qr-mine-body{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+.qr-mine-side{flex:1;min-width:180px}
+.qr-timer{margin:.4rem 0 0}
+.qr-timer strong{font-size:1.1rem;color:var(--navy)}
+.qr-empty{background:#f2f4f8;border-radius:12px}
