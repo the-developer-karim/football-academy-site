@@ -70,7 +70,7 @@ function TopBar({
         <header className="acad-bar">
             <Link to="/" className="acad-brand">
                 <span className="acad-mark" aria-hidden="true">
-                    {lang === 'ar' ? 'ن' : 'N'}
+                    {lang === 'ar' ? 'ب' : 'B'}
                 </span>
                 <span className="acad-brand-text">
                     <strong>{t(lang, 'brand')}</strong>
