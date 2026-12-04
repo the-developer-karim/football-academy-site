@@ -360,3 +360,17 @@ html,body,#root{height:100%}
 .check input{width:20px;height:20px;accent-color:var(--gold2);flex:none;margin-top:.15rem}
 .notif-sub{margin-inline-start:1.7rem}
 .notif-foot{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:.8rem}
+
+/* schools (admin panel) */
+.item.school{display:block;padding:1rem}
+.school-head{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-bottom:.8rem}
+.school-head strong{font-size:1.05rem}
+.school-stats{margin-bottom:.6rem}
+.school-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.school-attach{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.9rem;border-top:1px solid var(--line);padding-top:.9rem}
+.attach-col h3{font-size:.9rem;margin:0 0 .5rem}
+.attach-col select{width:100%;margin-bottom:.6rem}
+.schips{display:flex;gap:.4rem;flex-wrap:wrap}
+.schip{font:inherit;font-size:.85rem;border:1.5px solid var(--line);background:var(--bg);color:var(--navy);border-radius:999px;padding:.2rem .7rem;cursor:pointer}
+.schip:hover{border-color:var(--gold2);background:#fffaf0}
+@media(max-width:640px){.school-attach{grid-template-columns:1fr}}

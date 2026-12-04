@@ -100,3 +100,7 @@ to Vercel later; Pages is the preview.
   `scripts/send-notifications.py`. Sending stays off until `notification_sender_config.live` is turned on; see
   `EMAIL.md`.
 - Parents and coaches see progress charts; the coach review form is the source of that data.
+- Schools are a label the academy admin puts on teams and players, in the Schools tab of the admin panel:
+  name, contact, and who pays (the school, the parents, or both). `school_overview` counts teams,
+  players, sessions, attendance and fees per school. Nothing else depends on a school existing, and
+  every other page works exactly as before whether or not a team is attached to one.
