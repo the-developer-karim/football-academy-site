@@ -3,13 +3,13 @@ import type { Lang } from './i18n';
 import { supabase } from './supabase';
 import { ProgressView } from './Progress';
 import { CodeChip } from './Code';
-import { Schools, type School, type SchoolStat } from './Schools';
+import { Schools, type School, type SchoolStat, type Teacher } from './Schools';
 import { PaymentsAdmin } from './Payments';
 import { Renewals } from './Renewals';
 
 type Team = { id: string; name: string; coach_id: string | null; school_id: string | null };
 type Player = { id: string; team_id: string | null; school_id: string | null; full_name: string; position: string; birth_year: number | null; jersey_no: number | null; code: string; code_used_at: string | null };
-type Sess = { id: string; team_id: string; starts_at: string; pitch: string };
+type Sess = { id: string; team_id: string; starts_at: string; pitch: string; teacher_id: string | null };
 type Fee = { id: string; player_id: string; period: string; amount: number; status: 'paid' | 'late' };
 type Coach = { id: string; full_name: string; contact: string; approved: boolean };
 type Stat = { player_id: string; attended: number; total: number; percent: number };
@@ -112,6 +112,16 @@ const D: Record<string, { ar: string; en: string }> = {
     close: { ar: 'قفل', en: 'Close' },
     needTeam: { ar: 'اعمل فريق الأول.', en: 'Create a team first.' },
     coachHint: { ar: 'المدرب بيبقى معتمد ومعيّن على فريق عشان يشوف اللاعيبة.', en: 'A coach must be approved and assigned to a team to see players.' },
+    teacher: { ar: 'المدرس', en: 'Teacher' },
+    teachers: { ar: 'المدرسين', en: 'Teachers' },
+    noTeacher: { ar: 'بدون مدرس', en: 'No teacher' },
+    teacherName: { ar: 'اسم المدرس', en: 'Teacher name' },
+    payType: { ar: 'طريقة الأجر', en: 'Pay type' },
+    perSession: { ar: 'بالحصة', en: 'Per session' },
+    contract: { ar: 'عقد', en: 'Contract' },
+    sessionsWorked: { ar: 'حصة اتعملت', en: 'sessions worked' },
+    noTeachers: { ar: 'مفيش مدرسين على المدرسة دي لسه.', en: 'No teachers on this school yet.' },
+    teacherHint: { ar: 'المدرس تابع للمدرسة، مش مدرب أكاديمية. الحصة بتتحسب للمدرس لما الحضور يتسجل فيها، وبتتسجل على الحصة نفسها فمش بتتحرك لو الفريق اتغيّر.', en: 'A teacher belongs to the school, not the academy. A session counts for a teacher once attendance is marked on it, and the teacher is recorded on the session itself so a team change does not move it.' },
 };
 
 const dayStr = (d: Date) => d.toISOString().slice(0, 10);
@@ -128,11 +138,12 @@ export function AdminPanel({ lang }: { lang: Lang }) {
     const [stats, setStats] = useState<Stat[]>([]);
     const [schools, setSchools] = useState<School[]>([]);
     const [schoolStats, setSchoolStats] = useState<SchoolStat[]>([]);
+    const [teachers, setTeachers] = useState<Teacher[]>([]);
     const [ready, setReady] = useState(false);
     const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
 
     const load = useCallback(async () => {
-        const [a, b, c, d, e, f, g, h] = await Promise.all([
+        const [a, b, c, d, e, f, g, h, i] = await Promise.all([
             supabase.from('teams').select('*').order('name'),
             supabase.from('players').select('*').order('full_name'),
             supabase.from('sessions').select('*').order('starts_at', { ascending: false }),
@@ -141,8 +152,9 @@ export function AdminPanel({ lang }: { lang: Lang }) {
             supabase.from('player_attendance_stats').select('*'),
             supabase.from('schools').select('*').order('created_at'),
             supabase.from('school_overview').select('*'),
+            supabase.rpc('school_teachers_report', { p_school: null }),
         ]);
-        const err = [a, b, c, d, e, f, g, h].find((r) => r.error);
+        const err = [a, b, c, d, e, f, g, h, i].find((r) => r.error);
         if (err?.error) setMsg({ text: err.error.message, bad: true });
         setTeams((a.data ?? []) as Team[]);
         setPlayers((b.data ?? []) as Player[]);
@@ -152,6 +164,7 @@ export function AdminPanel({ lang }: { lang: Lang }) {
         setStats((f.data ?? []) as Stat[]);
         setSchools((g.data ?? []) as School[]);
         setSchoolStats((h.data ?? []) as SchoolStat[]);
+        setTeachers((i.data ?? []) as Teacher[]);
         setReady(true);
     }, []);
 
@@ -191,13 +204,13 @@ export function AdminPanel({ lang }: { lang: Lang }) {
                     {tab === 'overview' && <Overview L={L} teams={teams} players={players} sessions={sessions} fees={fees} stats={stats} pending={pendingCoaches} teamName={teamName} />}
                     {tab === 'teams' && <Teams L={L} teams={teams} coaches={coaches} run={run} />}
                     {tab === 'players' && <Players L={L} lang={lang} teams={teams} players={players} fees={fees} run={run} teamName={teamName} />}
-                    {tab === 'sessions' && <Sessions L={L} lang={lang} teams={teams} players={players} sessions={sessions} run={run} teamName={teamName} />}
+                    {tab === 'sessions' && <Sessions L={L} lang={lang} teams={teams} players={players} sessions={sessions} teachers={teachers} run={run} teamName={teamName} />}
                     {tab === 'fees' && <Fees L={L} players={players} fees={fees} run={run} />}
                     {tab === 'progress' && <AdminProgress lang={lang} players={players} />}
                     {tab === 'coaches' && <Coaches L={L} coaches={coaches} teams={teams} run={run} />}
                     {tab === 'renewals' && <Renewals L={L} players={players} fees={fees} teamName={teamName} />}
                     {tab === 'payments' && <PaymentsAdmin lang={lang} />}
-                    {tab === 'schools' && <Schools L={L} schools={schools} stats={schoolStats} teams={teams} players={players} run={run} />}
+                    {tab === 'schools' && <Schools L={L} schools={schools} stats={schoolStats} teams={teams} players={players} teachers={teachers} run={run} />}
                 </>
             )}
         </section>
@@ -545,13 +558,16 @@ function Players({ L, lang, teams, players, fees, run, teamName }: { L: LFn; lan
 }
 
 /* ---------- sessions + attendance ---------- */
-function Sessions({ L, lang, teams, players, sessions, run, teamName }: { L: LFn; lang: Lang; teams: Team[]; players: Player[]; sessions: Sess[]; run: Run; teamName: (id: string | null) => string }) {
+function Sessions({ L, lang, teams, players, sessions, teachers, run, teamName }: { L: LFn; lang: Lang; teams: Team[]; players: Player[]; sessions: Sess[]; teachers: Teacher[]; run: Run; teamName: (id: string | null) => string }) {
     const [team, setTeam] = useState('');
     const [when, setWhen] = useState('');
     const [pitch, setPitch] = useState('');
     const [open, setOpen] = useState<string | null>(null);
     const [att, setAtt] = useState<Att[]>([]);
+    const [teacher, setTeacher] = useState('');
     const tid = team || teams[0]?.id || '';
+    const schoolOf = (teamId: string) => teams.find((t) => t.id === teamId)?.school_id ?? null;
+    const teachersFor = (teamId: string) => teachers.filter((t) => t.school_id === schoolOf(teamId));
     const loadAtt = async (sid: string) => {
         const r = await supabase.from('attendance').select('*').eq('session_id', sid);
         setAtt((r.data ?? []) as Att[]);
@@ -560,10 +576,16 @@ function Sessions({ L, lang, teams, players, sessions, run, teamName }: { L: LFn
     if (teams.length === 0) return <p className="muted">{L('needTeam')}</p>;
     return (
         <>
-            <form className="form-row wrap-row" onSubmit={async (e) => { e.preventDefault(); if (!when) return; if (await run(supabase.from('sessions').insert({ team_id: tid, starts_at: new Date(when).toISOString(), pitch: pitch.trim() }))) { setWhen(''); setPitch(''); } }}>
+            <form className="form-row wrap-row" onSubmit={async (e) => { e.preventDefault(); if (!when) return; if (await run(supabase.from('sessions').insert({ team_id: tid, starts_at: new Date(when).toISOString(), pitch: pitch.trim(), teacher_id: teacher || null }))) { setWhen(''); setPitch(''); setTeacher(''); } }}>
                 <TeamSelect L={L} teams={teams} value={tid} onChange={setTeam} />
                 <input type="datetime-local" aria-label={L('when')} value={when} onChange={(e) => setWhen(e.target.value)} />
                 <input placeholder={L('pitch')} value={pitch} onChange={(e) => setPitch(e.target.value)} />
+                {teachersFor(tid).length > 0 && (
+                    <select aria-label={L('teacher')} value={teacher} onChange={(e) => setTeacher(e.target.value)}>
+                        <option value="">{L('noTeacher')}</option>
+                        {teachersFor(tid).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+                    </select>
+                )}
                 <button className="btn btn-primary" type="submit">{L('add')}</button>
             </form>
             {sessions.length === 0 && <p className="muted">{L('none')}</p>}
@@ -571,7 +593,13 @@ function Sessions({ L, lang, teams, players, sessions, run, teamName }: { L: LFn
                 {sessions.map((s) => (
                     <div className="item col" key={s.id}>
                         <div className="item-top">
-                            <div className="grow"><strong>{fmt(s.starts_at)}</strong><small>{teamName(s.team_id)} · {s.pitch}</small></div>
+                            <div className="grow"><strong>{fmt(s.starts_at)}</strong><small>{teamName(s.team_id)} · {s.pitch}{s.teacher_id ? ` · ${teachers.find((t) => t.id === s.teacher_id)?.full_name ?? ''}` : ''}</small></div>
+                            {teachersFor(s.team_id).length > 0 && (
+                                <select aria-label={L('teacher')} value={s.teacher_id ?? ''} onChange={(e) => void run(supabase.from('sessions').update({ teacher_id: e.target.value || null }).eq('id', s.id))}>
+                                    <option value="">{L('noTeacher')}</option>
+                                    {teachersFor(s.team_id).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+                                </select>
+                            )}
                             <button className="btn btn-ghost sm dark" type="button" onClick={async () => { if (open === s.id) setOpen(null); else { setOpen(s.id); await loadAtt(s.id); } }}>{open === s.id ? L('close') : L('markAtt')}</button>
                             <button className="btn btn-ghost sm danger" type="button" onClick={() => { if (window.confirm(L('sure'))) void run(supabase.from('sessions').delete().eq('id', s.id)); }}>{L('del')}</button>
                         </div>

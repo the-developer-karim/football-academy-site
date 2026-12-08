@@ -23,6 +23,18 @@ export type SchoolStat = {
     fees_late: number;
 };
 
+export type Teacher = {
+    id: string;
+    school_id: string;
+    full_name: string;
+    contact: string;
+    pay_type: 'per_session' | 'contract';
+    active: boolean;
+    sessions_total: number;
+    sessions_worked: number;
+    sessions_upcoming: number;
+};
+
 type TeamRef = { id: string; name: string; school_id: string | null };
 type PlayerRef = { id: string; full_name: string; team_id: string | null; school_id: string | null };
 
@@ -31,12 +43,13 @@ type LFn = (k: string) => string;
 
 const money = (v: number) => new Intl.NumberFormat('en-EG', { maximumFractionDigits: 0 }).format(v);
 
-export function Schools({ L, schools, stats, teams, players, run }: {
+export function Schools({ L, schools, stats, teams, players, teachers, run }: {
     L: LFn;
     schools: School[];
     stats: SchoolStat[];
     teams: TeamRef[];
     players: PlayerRef[];
+    teachers: Teacher[];
     run: Run;
 }) {
     const [name, setName] = useState('');
@@ -88,6 +101,7 @@ export function Schools({ L, schools, stats, teams, players, run }: {
                     // a player's own school wins; otherwise they belong to their team's school
                     const inTeam = (p: PlayerRef) => !!p.team_id && schoolTeams.some((t) => t.id === p.team_id);
                     const schoolPlayers = players.filter((p) => p.school_id === s.id || (!p.school_id && inTeam(p)));
+                    const schoolTeachers = teachers.filter((t) => t.school_id === s.id);
                     const freePlayers = players.filter((p) => p.school_id !== s.id && (p.school_id !== null || !inTeam(p)));
                     return (
                         <div className="item school" key={s.id}>
@@ -129,6 +143,7 @@ export function Schools({ L, schools, stats, teams, players, run }: {
                                         <strong>{s.name}</strong>
                                         <span className={`badge badge-${s.active ? 'ok' : 'late'}`}>{s.active ? L('active') : L('inactive')}</span>
                                         <span className="badge">{modeLabel(s.billing_mode)}</span>
+                                        {schoolTeachers.length > 0 && <span className="badge">{schoolTeachers.length} {L('teachers')}</span>}
                                         {s.contact && <small className="muted">{s.contact}</small>}
                                     </div>
                                     <div className="stats-grid stats-6 school-stats">
@@ -182,7 +197,7 @@ export function Schools({ L, schools, stats, teams, players, run }: {
                             )}
 
                             {open === s.id && (
-                                <div className="school-attach">
+                                <div className="school-attach three">
                                     <div className="attach-col">
                                         <h3>{L('teams')} ({schoolTeams.length})</h3>
                                         <select
@@ -240,6 +255,7 @@ export function Schools({ L, schools, stats, teams, players, run }: {
                                             {schoolPlayers.length === 0 && <small className="muted">{L('none')}</small>}
                                         </div>
                                     </div>
+                                    <TeachersPanel L={L} school={s} teachers={schoolTeachers} run={run} />
                                 </div>
                             )}
                         </div>
@@ -247,5 +263,90 @@ export function Schools({ L, schools, stats, teams, players, run }: {
                 })}
             </div>
         </>
+    );
+}
+
+/* ---------- school teachers ---------- */
+function TeachersPanel({ L, school, teachers, run }: { L: LFn; school: School; teachers: Teacher[]; run: Run }) {
+    const [name, setName] = useState('');
+    const [contact, setContact] = useState('');
+    const [pay, setPay] = useState<Teacher['pay_type']>('per_session');
+    return (
+        <div className="attach-col">
+            <h3>{L('teachers')} ({teachers.length})</h3>
+            <p className="muted small">{L('teacherHint')}</p>
+            <form
+                className="form-row"
+                onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!name.trim()) return;
+                    if (
+                        await run(
+                            supabase.from('school_teachers').insert({
+                                school_id: school.id,
+                                full_name: name.trim(),
+                                contact: contact.trim(),
+                                pay_type: pay,
+                            }),
+                        )
+                    ) {
+                        setName('');
+                        setContact('');
+                        setPay('per_session');
+                    }
+                }}
+            >
+                <input placeholder={L('teacherName')} value={name} onChange={(e) => setName(e.target.value)} />
+                <input placeholder={L('contact')} value={contact} onChange={(e) => setContact(e.target.value)} />
+                <select aria-label={L('payType')} value={pay} onChange={(e) => setPay(e.target.value as Teacher['pay_type'])}>
+                    <option value="per_session">{L('perSession')}</option>
+                    <option value="contract">{L('contract')}</option>
+                </select>
+                <button className="btn btn-primary sm" type="submit">{L('add')}</button>
+            </form>
+            <div className="list">
+                {teachers.map((t) => (
+                    <div className="item wrap-row" key={t.id}>
+                        <div className="grow">
+                            <strong>{t.full_name}</strong>
+                            <small>{t.contact || L('none')}</small>
+                        </div>
+                        <select
+                            aria-label={L('payType')}
+                            value={t.pay_type}
+                            onChange={(e) => void run(supabase.from('school_teachers').update({ pay_type: e.target.value }).eq('id', t.id))}
+                        >
+                            <option value="per_session">{L('perSession')}</option>
+                            <option value="contract">{L('contract')}</option>
+                        </select>
+                        {t.pay_type === 'per_session' && (
+                            <span className="badge badge-ok">{t.sessions_worked} {L('sessionsWorked')}</span>
+                        )}
+                        {!t.active && <span className="badge badge-late">{L('inactive')}</span>}
+                        <button
+                            className="btn btn-ghost sm"
+                            type="button"
+                            onClick={() => void run(supabase.from('school_teachers').update({ active: !t.active }).eq('id', t.id))}
+                        >
+                            {t.active ? L('deactivate') : L('activate')}
+                        </button>
+                        {/* a teacher who already has sessions is never deleted: the sessions carry the pay history */}
+                        {t.sessions_total === 0 && (
+                            <button
+                                className="btn btn-ghost sm danger"
+                                type="button"
+                                onClick={() => {
+                                    if (!window.confirm(L('sure'))) return;
+                                    void run(supabase.from('school_teachers').delete().eq('id', t.id));
+                                }}
+                            >
+                                {L('del')}
+                            </button>
+                        )}
+                    </div>
+                ))}
+                {teachers.length === 0 && <small className="muted">{L('noTeachers')}</small>}
+            </div>
+        </div>
     );
 }

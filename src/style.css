@@ -368,6 +368,7 @@ html,body,#root{height:100%}
 .school-stats{margin-bottom:.6rem}
 .school-actions{display:flex;gap:.5rem;flex-wrap:wrap}
 .school-attach{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.9rem;border-top:1px solid var(--line);padding-top:.9rem}
+.school-attach.three{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .attach-col h3{font-size:.9rem;margin:0 0 .5rem}
 .attach-col select{width:100%;margin-bottom:.6rem}
 .schips{display:flex;gap:.4rem;flex-wrap:wrap}
