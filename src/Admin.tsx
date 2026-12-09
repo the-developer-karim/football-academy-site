@@ -120,6 +120,8 @@ const D: Record<string, { ar: string; en: string }> = {
     perSession: { ar: 'بالحصة', en: 'Per session' },
     contract: { ar: 'عقد', en: 'Contract' },
     sessionsWorked: { ar: 'حصة اتعملت', en: 'sessions worked' },
+    sessionsOf: { ar: 'من', en: 'of' },
+    sessionsWord: { ar: 'حصص', en: 'sessions' },
     noTeachers: { ar: 'مفيش مدرسين على المدرسة دي لسه.', en: 'No teachers on this school yet.' },
     teacherHint: { ar: 'المدرس تابع للمدرسة، مش مدرب أكاديمية. الحصة بتتحسب للمدرس لما الحضور يتسجل فيها، وبتتسجل على الحصة نفسها فمش بتتحرك لو الفريق اتغيّر.', en: 'A teacher belongs to the school, not the academy. A session counts for a teacher once attendance is marked on it, and the teacher is recorded on the session itself so a team change does not move it.' },
 };
