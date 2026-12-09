@@ -320,7 +320,9 @@ function TeachersPanel({ L, school, teachers, run }: { L: LFn; school: School; t
                             <option value="contract">{L('contract')}</option>
                         </select>
                         {t.pay_type === 'per_session' && (
-                            <span className="badge badge-ok">{t.sessions_worked} {L('sessionsWorked')}</span>
+                            <span className="badge badge-ok">
+                                {t.sessions_worked} {L('sessionsOf')} {t.sessions_total} {L('sessionsWord')}
+                            </span>
                         )}
                         {!t.active && <span className="badge badge-late">{L('inactive')}</span>}
                         <button
